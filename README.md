@@ -1,0 +1,68 @@
+# my-jarvis-app
+
+my-jarvis-app 是一个面向 macOS 的桌面 Personal Agent。它从你授权的目录整理项目进展和会议跟进事项，生成带来源的报告与行动清单。批准后，应用才会把交付物保存到工作区。
+
+项目处于第 1 周启动阶段。本地工程可以启动桌面窗口并保存已授权的目录。12 周公开构建计划重点验证进程隔离、工具调用边界、任务恢复和可复现评测。
+
+## 首发范围
+
+1. 选择一个本地工作区，使用「项目周报」或「会议跟进」模板提交任务。应用检索 Markdown、TXT 和有文本层的 PDF。
+2. 在时间线查看任务计划、步骤状态、工具调用摘要和引用。点击引用可打开原文件并定位到对应行或页。
+3. 运行中的任务可以暂停或取消。应用重启后可恢复未完成的任务，待审批的任务会回到草稿预览。
+4. 预览并批准后，应用在该任务的独立输出目录中保存 `报告.md` 和 `行动清单.csv`。拒绝时交付目录无写入，重复批准返回原有交付路径。
+
+## 技术方案
+
+| 模块 | 首发计划 |
+| --- | --- |
+| 桌面端 | Electron、Vue 3、TypeScript、electron-vite。渲染进程启用上下文隔离和沙箱，禁用 Node 集成，经 preload 提供的强类型 IPC 与主进程通信。 |
+| 任务运行时 | 以 SQLite `task_events` 的不可变、有序事件流驱动时间线和重启恢复。四类工具负责列文件、检索、读取片段和提交草稿，运行时设步数、超时和 Token 预算。 |
+| 模型接入 | 用户自带 DeepSeek API Key，Provider 接口支持 SSE 流式输出、中途取消和错误分类。 |
+| 检索与引用 | SQLite FTS5 做本地增量关键词索引，保留 Markdown、TXT 的行号及 PDF 的页码。 |
+| 审批与写入 | 主进程在审批后重新校验任务对应的工作区路径，通过临时文件和原子重命名写入交付物。 |
+| 自动化评测 | 20 个固定虚构工作区用例。独立于 Electron UI 的 Eval CLI 批量检查输出结构、CSV 和引用位置，并生成报告。 |
+
+## 隐私与数据
+
+- 原始文件与索引留在本机。首次发送前，界面列出将发给 DeepSeek 的字段，包括 Prompt 和检索命中的文本片段。用户确认后，本地记录授权状态。
+- DeepSeek API Key 使用 Electron `safeStorage` 加密。本机保存密文，macOS 的加密依赖系统钥匙串。配置文件和日志中禁止写入明文 Key。
+- 诊断日志仅记录任务 ID、事件类型、耗时和错误码。导出的诊断包将扫描验证密钥及文档正文是否已排除。
+
+## 文档
+
+- [12 周工程路线图](./docs/roadmap2.md)
+- [工程目录草案](./arch.txt)
+- [公开开发文档规范](./docs/README.md)
+- [开发日志](./docs/devlog/) · [架构决策记录](./docs/adr/)
+
+## 快速开始
+
+在 macOS 上使用 Node.js 22.18 或更新的受支持 LTS、npm 11 和 Xcode Command Line Tools。
+
+```bash
+npm ci
+npm run dev
+```
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm test` | 验证授权路径和符号链接边界 |
+| `npm run typecheck` | 检查 TypeScript 和 Vue 类型 |
+| `npm run build` | 构建主进程、preload 和渲染进程 |
+| `npm run pack:mac` | 生成当前架构用于本地验证的 macOS `.app` |
+
+`npm ci` 会下载 Electron，并将 `better-sqlite3` 重建为 Electron 原生模块。使用 `npm ci --ignore-scripts` 安装时，随后运行 `npm run setup:electron` 完成相同的 Electron 初始化。
+
+Agent、模型、索引、审批交付和 Eval 目前为模块骨架。双架构 DMG 按路线图在 v0.1.0 发布。
+
+## AI 协作声明
+
+每篇 Devlog 和 ADR 都记录 AI 承担的工作、实际发生的人工审查与决策，以及未采纳的建议及原因。
+
+## 参与
+
+欢迎通过 [Issues](https://github.com/yueyao/my-jarvis-app/issues/new/choose) 报告问题或提出功能建议，也可以在 [Discussions](https://github.com/yueyao/my-jarvis-app/discussions) 交流使用场景和开发进展。安全问题请通过[私密渠道](./SECURITY.md)报告。贡献指南计划在第 11 周补齐，`good first issue` 随 v0.1.0 发布整理。
+
+## 许可证
+
+[MIT](./LICENSE) © 2026 Bo He

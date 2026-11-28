@@ -1,0 +1,52 @@
+{
+  "name": "my-jarvis-app",
+  "version": "0.0.1",
+  "private": true,
+  "description": "可审计的 macOS Personal Agent 工作台",
+  "license": "MIT",
+  "author": "Bo He",
+  "type": "module",
+  "main": "out/main/index.js",
+  "packageManager": "npm@11.8.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "postinstall": "npm run setup:electron",
+    "setup:electron": "node node_modules/electron/install.js && npm run rebuild:native",
+    "rebuild:native": "electron-rebuild -f -w better-sqlite3",
+    "dev": "electron-vite dev",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "node --test src/core/delivery/path-guard.test.ts",
+    "build": "npm run typecheck && electron-vite build",
+    "pack:mac": "npm run build && electron-builder --mac --dir"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.6.2",
+    "pdfjs-dist": "^6.2.108",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.0.0",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^24.0.0",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "electron": "43.8.13",
+    "electron-builder": "^26.0.12",
+    "electron-vite": "^5.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "vue-tsc": "^3.2.0"
+  },
+  "build": {
+    "appId": "com.yueyao.my-jarvis-app",
+    "productName": "My Jarvis",
+    "npmRebuild": false,
+    "files": ["out/**/*", "!**/*.map"],
+    "mac": {
+      "category": "public.app-category.productivity"
+    }
+  }
+}
