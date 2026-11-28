@@ -1,0 +1,25 @@
+name: 问题反馈
+description: 报告可以复现的问题
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 涉及密钥、资料泄露或工作区越权的问题，请使用[私密漏洞报告](https://github.com/yueyao/my-jarvis-app/security/advisories/new)。
+  - type: textarea
+    id: steps
+    attributes:
+      label: 如何复现？
+      description: 请使用虚构资料或脱敏截图。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 实际和预期结果
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 环境
+      description: 请填写应用版本或提交、macOS 版本和芯片型号。

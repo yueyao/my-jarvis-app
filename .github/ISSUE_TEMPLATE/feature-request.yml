@@ -1,0 +1,18 @@
+name: 功能建议
+description: 提出希望项目支持的具体场景或功能
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: 你想完成什么任务？
+      description: 说说你现在怎么做，以及遇到了什么困难。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 你希望得到什么结果？
+      description: 可以给出一个虚构输入和你期待的输出。
+    validations:
+      required: true
