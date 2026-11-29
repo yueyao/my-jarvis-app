@@ -1,0 +1,3 @@
+Quarry follow-up / 2026-11-27
+Sage will repeat the replay with slower storage by 2026-12-04.
+Production rollout remains an unapproved proposal.

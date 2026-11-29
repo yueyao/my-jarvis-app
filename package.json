@@ -17,7 +17,7 @@
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
     "dev": "electron-vite dev",
     "typecheck": "vue-tsc --noEmit",
-    "test": "node --test src/core/delivery/path-guard.test.ts",
+    "test": "node --test src/core/delivery/path-guard.test.ts eval/fixtures.test.ts && ELECTRON_RUN_AS_NODE=1 electron --test src/core/storage/task-repo.test.ts",
     "build": "npm run typecheck && electron-vite build",
     "pack:mac": "npm run build && electron-builder --mac --dir"
   },

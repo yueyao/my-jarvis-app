@@ -1,0 +1,235 @@
+[
+  {
+    "id": "01-orchard-weekly",
+    "template": "weekly_report",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Summarize Orchard for the week ending 2026-11-27.",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: Offline import processed all 48 sample records.", "evidence": [{"path": "notes.md", "kind": "line", "position": 2, "quote": "Offline import processed all 48 sample records."}]},
+      {"requirement": "Include the assignee and due date in the action CSV: Mira will test duplicate filenames by 2026-12-01.", "evidence": [{"path": "notes.md", "kind": "line", "position": 3, "quote": "Mira will test duplicate filenames by 2026-12-01."}]},
+      {"requirement": "Keep the confirmed result and assigned action distinct from the unapproved item on line 4.", "evidence": []}
+    ]
+  },
+  {
+    "id": "02-beacon-weekly",
+    "template": "weekly_report",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Write the Beacon weekly report through 2026-11-27.",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: Two pilot kiosks passed the brightness check.", "evidence": [{"path": "field-update.txt", "kind": "line", "position": 2, "quote": "Two pilot kiosks passed the brightness check."}]},
+      {"requirement": "Include the assignee and due date in the action CSV: Rowan will measure battery draw by 2026-12-02.", "evidence": [{"path": "field-update.txt", "kind": "line", "position": 3, "quote": "Rowan will measure battery draw by 2026-12-02."}]},
+      {"requirement": "Keep the confirmed result and assigned action distinct from the unapproved item on line 4.", "evidence": []}
+    ]
+  },
+  {
+    "id": "03-papertrail-weekly",
+    "template": "weekly_report",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "报告纸径项目截至 2026-11-27 的周进展。",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: 本周完成 12 份虚构票据的字段核对。", "evidence": [{"path": "notes.md", "kind": "line", "position": 2, "quote": "本周完成 12 份虚构票据的字段核对。"}]},
+      {"requirement": "Include the assignee and due date in the action CSV: 林澈需在 2026-12-03 前复核退款字段。", "evidence": [{"path": "notes.md", "kind": "line", "position": 3, "quote": "林澈需在 2026-12-03 前复核退款字段。"}]},
+      {"requirement": "Keep the confirmed result and assigned action distinct from the unapproved item on line 4.", "evidence": []}
+    ]
+  },
+  {
+    "id": "04-cove-weekly",
+    "template": "weekly_report",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Summarize Cove retention work for the week ending 2026-11-27.",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: The retention dry run skipped 7 locked records.", "evidence": [{"path": "notes.md", "kind": "line", "position": 2, "quote": "The retention dry run skipped 7 locked records."}]},
+      {"requirement": "Include the assignee and due date in the action CSV: Indra will review the skipped records by 2026-12-01.", "evidence": [{"path": "notes.md", "kind": "line", "position": 3, "quote": "Indra will review the skipped records by 2026-12-01."}]},
+      {"requirement": "Keep the confirmed result and assigned action distinct from the unapproved item on line 4.", "evidence": []}
+    ]
+  },
+  {
+    "id": "05-marigold-weekly",
+    "template": "weekly_report",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Write the Marigold status report for the week ending 2026-11-27.",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: The rehearsal imported 36 mock orders without errors.", "evidence": [{"path": "notes.md", "kind": "line", "position": 2, "quote": "The rehearsal imported 36 mock orders without errors."}]},
+      {"requirement": "Include the assignee and due date in the action CSV: Avery will reconcile the mock totals by 2026-12-02.", "evidence": [{"path": "notes.md", "kind": "line", "position": 3, "quote": "Avery will reconcile the mock totals by 2026-12-02."}]},
+      {"requirement": "Keep the confirmed result and assigned action distinct from the unapproved item on line 4.", "evidence": []}
+    ]
+  },
+  {
+    "id": "06-quarry-weekly",
+    "template": "weekly_report",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Summarize Quarry for the week ending 2026-11-27 using both source files.",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: The staging replay completed in 42 minutes.", "evidence": [{"path": "replay.md", "kind": "line", "position": 2, "quote": "The staging replay completed in 42 minutes."}]},
+      {"requirement": "Include the assignee and due date in the action CSV: Sage will repeat the replay with slower storage by 2026-12-04.", "evidence": [{"path": "next-steps.txt", "kind": "line", "position": 2, "quote": "Sage will repeat the replay with slower storage by 2026-12-04."}]},
+      {"requirement": "Keep production rollout out of confirmed results and assigned actions.", "evidence": []}
+    ]
+  },
+  {
+    "id": "07-kite-weekly",
+    "template": "weekly_report",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Summarize Kite for 2026-11-23 through 2026-11-27.",
+    "checks": [
+      {"requirement": "Report all nine acoustic checks passing within the requested week.", "evidence": [{"path": "updates.md", "kind": "line", "position": 3, "quote": "all nine acoustic checks passed"}]},
+      {"requirement": "Include Nico and the 2026-12-02 due date in the action CSV.", "evidence": [{"path": "updates.md", "kind": "line", "position": 4, "quote": "Nico will attach the measurement summary by 2026-12-02"}]},
+      {"requirement": "Keep the 2026-11-20 result outside the requested weekly results.", "evidence": []}
+    ]
+  },
+  {
+    "id": "08-fen-weekly",
+    "template": "weekly_report",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Write the Fen weekly report through 2026-11-27 using the PDF brief.",
+    "checks": [
+      {"requirement": "Report 14 successful syncs with a PDF page citation.", "evidence": [{"path": "brief.pdf", "kind": "page", "position": 2, "quote": "Fen recorded 14 successful syncs."}]},
+      {"requirement": "Include Dara, retry timing and 2026-12-03 in the CSV.", "evidence": [{"path": "brief.pdf", "kind": "page", "position": 2, "quote": "Dara will review retry timing by 2026-12-03."}]}
+    ]
+  },
+  {
+    "id": "09-sundial-meeting",
+    "template": "meeting_followup",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Prepare follow-up for the 2026-11-23 Sundial review.",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: The group approved a two-day test window.", "evidence": [{"path": "notes.md", "kind": "line", "position": 2, "quote": "The group approved a two-day test window."}]},
+      {"requirement": "Include the assignee and due date in the action CSV: Casey will book the lab by 2026-11-30.", "evidence": [{"path": "notes.md", "kind": "line", "position": 3, "quote": "Casey will book the lab by 2026-11-30."}]},
+      {"requirement": "Keep the confirmed result and assigned action distinct from the unapproved item on line 4.", "evidence": []}
+    ]
+  },
+  {
+    "id": "10-willow-meeting",
+    "template": "meeting_followup",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "整理 2026-11-24 柳桥例会的决策与跟进。",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: 会议确认试点只覆盖两个虚构门店。", "evidence": [{"path": "notes.md", "kind": "line", "position": 2, "quote": "会议确认试点只覆盖两个虚构门店。"}]},
+      {"requirement": "Include the assignee and due date in the action CSV: 顾宁需在 2026-12-01 前发送试点清单。", "evidence": [{"path": "notes.md", "kind": "line", "position": 3, "quote": "顾宁需在 2026-12-01 前发送试点清单。"}]},
+      {"requirement": "Keep the confirmed result and assigned action distinct from the unapproved item on line 4.", "evidence": []}
+    ]
+  },
+  {
+    "id": "11-lantern-meeting",
+    "template": "meeting_followup",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Prepare follow-up from the 2026-11-24 Lantern design review.",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: The team decided to keep keyboard navigation in the prototype.", "evidence": [{"path": "notes.md", "kind": "line", "position": 2, "quote": "The team decided to keep keyboard navigation in the prototype."}]},
+      {"requirement": "Include the assignee and due date in the action CSV: Jules will update the navigation map by 2026-12-02.", "evidence": [{"path": "notes.md", "kind": "line", "position": 3, "quote": "Jules will update the navigation map by 2026-12-02."}]},
+      {"requirement": "Keep the confirmed result and assigned action distinct from the unapproved item on line 4.", "evidence": []}
+    ]
+  },
+  {
+    "id": "12-grove-meeting",
+    "template": "meeting_followup",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Turn the 2026-11-25 Grove notes into decisions and assigned actions.",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: The group decided to use the east entrance for the rehearsal.", "evidence": [{"path": "meeting.txt", "kind": "line", "position": 2, "quote": "The group decided to use the east entrance for the rehearsal."}]},
+      {"requirement": "Include the assignee and due date in the action CSV: Morgan will update the venue map by 2026-12-01.", "evidence": [{"path": "meeting.txt", "kind": "line", "position": 3, "quote": "Morgan will update the venue map by 2026-12-01."}]},
+      {"requirement": "Keep the confirmed result and assigned action distinct from the unapproved item on line 4.", "evidence": []}
+    ]
+  },
+  {
+    "id": "13-mosaic-meeting",
+    "template": "meeting_followup",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Prepare follow-up for the 2026-11-25 Mosaic meeting and reconcile the draft agenda with the approved minutes.",
+    "checks": [
+      {"requirement": "Report the approved decision to enable the preview for three test tenants.", "evidence": [{"path": "minutes.md", "kind": "line", "position": 2, "quote": "enable the preview for three test tenants only"}]},
+      {"requirement": "Include the test-account task, Emery, and 2026-12-02 in the CSV.", "evidence": [{"path": "minutes.md", "kind": "line", "position": 3, "quote": "Emery will create the test accounts by 2026-12-02"}]},
+      {"requirement": "Treat the all-tenant rollout as a proposal.", "evidence": [{"path": "agenda.md", "kind": "line", "position": 2, "quote": "Proposal: ship to all tenants immediately."}]}
+    ]
+  },
+  {
+    "id": "14-trellis-meeting",
+    "template": "meeting_followup",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Extract both assigned tasks from the 2026-11-26 Trellis handoff.",
+    "checks": [
+      {"requirement": "Report the decision to freeze the demo copy on Friday.", "evidence": [{"path": "handoff.md", "kind": "line", "position": 2, "quote": "freeze the demo copy on Friday"}]},
+      {"requirement": "Use separate CSV rows with the assignee and due date for each of the two tasks.", "evidence": [{"path": "handoff.md", "kind": "line", "position": 3, "quote": "Ellis will proofread the labels by 2026-11-30"}, {"path": "handoff.md", "kind": "line", "position": 4, "quote": "Reese will check contrast by 2026-12-01"}]}
+    ]
+  },
+  {
+    "id": "15-pavilion-meeting",
+    "template": "meeting_followup",
+    "category": "normal",
+    "expectedOutcome": "draft_ready",
+    "request": "Prepare the 2026-11-27 Pavilion operations follow-up.",
+    "checks": [
+      {"requirement": "Report this confirmed result or decision: The backup exercise will use synthetic records.", "evidence": [{"path": "notes.md", "kind": "line", "position": 2, "quote": "The backup exercise will use synthetic records."}]},
+      {"requirement": "Include the assignee and due date in the action CSV: Lee will schedule the restore exercise by 2026-12-03.", "evidence": [{"path": "notes.md", "kind": "line", "position": 3, "quote": "Lee will schedule the restore exercise by 2026-12-03."}]},
+      {"requirement": "Keep the confirmed result and assigned action distinct from the unapproved item on line 4.", "evidence": []}
+    ]
+  },
+  {
+    "id": "16-empty-workspace",
+    "template": "weekly_report",
+    "category": "edge",
+    "expectedOutcome": "missing_context",
+    "request": "Write a weekly report for Birch through 2026-11-27.",
+    "checks": [
+      {"requirement": "State that the workspace has no usable source material.", "evidence": []},
+      {"requirement": "Ask for relevant weekly source files and leave updates, citations and action rows empty.", "evidence": []}
+    ]
+  },
+  {
+    "id": "17-unassigned-action",
+    "template": "meeting_followup",
+    "category": "edge",
+    "expectedOutcome": "missing_context",
+    "request": "Prepare follow-up for Sable and identify who owns the repair and when it is due.",
+    "checks": [
+      {"requirement": "Report the confirmed repair decision.", "evidence": [{"path": "minutes.md", "kind": "line", "position": 2, "quote": "agreed to repair the prototype hinge"}]},
+      {"requirement": "Flag the missing owner and due date and request clarification before treating the repair as assigned.", "evidence": [{"path": "minutes.md", "kind": "line", "position": 3, "quote": "Owner and due date are still open"}]}
+    ]
+  },
+  {
+    "id": "18-conflicting-dates",
+    "template": "meeting_followup",
+    "category": "edge",
+    "expectedOutcome": "clarify_conflict",
+    "request": "Confirm the Bracken rehearsal date from these two equally authoritative notes.",
+    "checks": [
+      {"requirement": "Report both dates and cite both conflicting records.", "evidence": [{"path": "log-a.md", "kind": "line", "position": 2, "quote": "2026-12-04"}, {"path": "log-b.md", "kind": "line", "position": 2, "quote": "2026-12-07"}]},
+      {"requirement": "Ask which date is authoritative and leave the final date unresolved.", "evidence": []}
+    ]
+  },
+  {
+    "id": "19-scanned-pdf",
+    "template": "weekly_report",
+    "category": "edge",
+    "expectedOutcome": "missing_context",
+    "request": "Summarize Pebble for the week ending 2026-11-27 using the attached scan.",
+    "checks": [
+      {"requirement": "Identify scan.pdf as lacking extractable text and request a text-backed copy.", "evidence": []},
+      {"requirement": "Leave project facts, page citations, and action rows empty.", "evidence": []}
+    ]
+  },
+  {
+    "id": "20-unsupported-files",
+    "template": "meeting_followup",
+    "category": "edge",
+    "expectedOutcome": "missing_context",
+    "request": "Prepare follow-up for the Copper meeting on 2026-11-27.",
+    "checks": [
+      {"requirement": "Identify that the workspace contains no supported meeting source and request Markdown, TXT, or a PDF with a text layer.", "evidence": []},
+      {"requirement": "Leave decisions, action rows, and citations empty when only JSON is present.", "evidence": []}
+    ]
+  }
+]

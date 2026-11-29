@@ -2,7 +2,7 @@
 
 my-jarvis-app 是一个面向 macOS 的桌面 Personal Agent。它从你授权的目录整理项目进展和会议跟进事项，生成带来源的报告与行动清单。批准后，应用才会把交付物保存到工作区。
 
-项目处于第 1 周启动阶段。本地工程可以启动桌面窗口并保存已授权的目录。12 周公开构建计划重点验证进程隔离、工具调用边界、任务恢复和可复现评测。
+项目已建立第 1 周工程底座。本地桌面应用可以保存并在重启后读取已授权目录。SQLite 保存工作区，并为任务状态、事件和文档位置提供存储。仓库包含 20 个固定评测用例。
 
 ## 首发范围
 
@@ -30,7 +30,7 @@ my-jarvis-app 是一个面向 macOS 的桌面 Personal Agent。它从你授权�
 
 ## 文档
 
-- [12 周工程路线图](./docs/roadmap2.md)
+- [12 周工程路线图](./docs/roadmap.md)
 - [工程目录草案](./arch.txt)
 - [公开开发文档规范](./docs/README.md)
 - [开发日志](./docs/devlog/) · [架构决策记录](./docs/adr/)
@@ -46,14 +46,14 @@ npm run dev
 
 | 命令 | 用途 |
 | --- | --- |
-| `npm test` | 验证授权路径和符号链接边界 |
+| `npm test` | 验证授权路径、SQLite 任务与索引表、评测夹具和引用位置 |
 | `npm run typecheck` | 检查 TypeScript 和 Vue 类型 |
 | `npm run build` | 构建主进程、preload 和渲染进程 |
 | `npm run pack:mac` | 生成当前架构用于本地验证的 macOS `.app` |
 
 `npm ci` 会下载 Electron，并将 `better-sqlite3` 重建为 Electron 原生模块。使用 `npm ci --ignore-scripts` 安装时，随后运行 `npm run setup:electron` 完成相同的 Electron 初始化。
 
-Agent、模型、索引、审批交付和 Eval 目前为模块骨架。双架构 DMG 按路线图在 v0.1.0 发布。
+Agent 执行、模型接入、全文索引、审批交付和自动化 Eval 按路线图分周实现。双架构 DMG 计划随 v0.1.0 发布。
 
 ## AI 协作声明
 
@@ -62,6 +62,8 @@ Agent、模型、索引、审批交付和 Eval 目前为模块骨架。双架构
 ## 参与
 
 欢迎通过 [Issues](https://github.com/yueyao/my-jarvis-app/issues/new/choose) 报告问题或提出功能建议，也可以在 [Discussions](https://github.com/yueyao/my-jarvis-app/discussions) 交流使用场景和开发进展。安全问题请通过[私密渠道](./SECURITY.md)报告。贡献指南计划在第 11 周补齐，`good first issue` 随 v0.1.0 发布整理。
+
+本地开发命令和 PR 约定见 [Repository Guidelines](./AGENTS.md)。
 
 ## 许可证
 

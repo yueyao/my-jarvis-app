@@ -3,3 +3,25 @@ export interface Workspace {
   path: string
   createdAt: string
 }
+
+export const taskStatuses = [
+  'PENDING', 'RUNNING', 'PAUSED', 'AWAITING_APPROVAL',
+  'COMPLETED', 'REJECTED', 'CANCELLED', 'FAILED'
+] as const
+
+export type TaskStatus = typeof taskStatuses[number]
+
+export interface Task {
+  id: string
+  workspaceId: string
+  status: TaskStatus
+  createdAt: string
+}
+
+export interface TaskEvent {
+  taskId: string
+  sequence: number
+  type: string
+  payload: unknown
+  createdAt: string
+}
