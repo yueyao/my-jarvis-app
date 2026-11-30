@@ -2,21 +2,15 @@ import { dialog, ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'el
 import { canonicalizeWorkspace } from '../../core/delivery/path-guard'
 import type { createWorkspaceRepository } from '../../core/storage/workspace-repo'
 import { workspaceChannels } from '../../shared/ipc-channels'
+import { requireTrustedWindow } from '../security/ipc-guard'
 
 export function registerWorkspaceIpc(
   getWindow: () => BrowserWindow | null,
   rendererUrl: string,
   workspaces: ReturnType<typeof createWorkspaceRepository>
 ) {
-  function requireWindow(event: IpcMainInvokeEvent): BrowserWindow {
-    const window = getWindow()
-    const frame = event.senderFrame
-    if (!window || window.isDestroyed() || event.sender !== window.webContents ||
-        !frame || frame !== window.webContents.mainFrame || frame.url !== rendererUrl) {
-      throw new Error('Untrusted workspace request')
-    }
-    return window
-  }
+  const requireWindow = (event: IpcMainInvokeEvent) =>
+    requireTrustedWindow(getWindow(), event, rendererUrl)
 
   ipcMain.handle(workspaceChannels.list, (event) => {
     requireWindow(event)

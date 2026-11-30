@@ -27,20 +27,32 @@ try {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
   }, workspace)
   await page.getByRole('button', { name: '选择目录' }).click()
-  await page.getByRole('list', { name: '已授权目录' }).getByText(workspace, { exact: true }).waitFor()
+  await page
+    .getByRole('list', { name: '已授权目录' })
+    .getByText(workspace, { exact: true })
+    .waitFor()
   await app.close()
   app = undefined
 
   app = await electron.launch({ executablePath, args })
   const reopened = await app.firstWindow({ timeout: 30_000 })
   reopened.setDefaultTimeout(15_000)
-  await reopened.getByRole('list', { name: '已授权目录' }).getByText(workspace, { exact: true }).waitFor()
+  await reopened
+    .getByRole('list', { name: '已授权目录' })
+    .getByText(workspace, { exact: true })
+    .waitFor()
   const saved = await reopened.evaluate(() => window.jarvisApi.listWorkspaces())
-  assert.deepEqual(saved.map(entry => entry.path), [workspace])
+  assert.deepEqual(
+    saved.map((entry) => entry.path),
+    [workspace]
+  )
   await reopened.screenshot({ path: join(evidence, '02-reopened.png') })
   console.log('Packaged app restored the workspace after restarting with the same profile.')
 } catch (error) {
-  await app?.windows()[0]?.screenshot({ path: join(evidence, 'failure.png'), timeout: 3000 }).catch(() => {})
+  await app
+    ?.windows()[0]
+    ?.screenshot({ path: join(evidence, 'failure.png'), timeout: 3000 })
+    .catch(() => {})
   throw error
 } finally {
   try {

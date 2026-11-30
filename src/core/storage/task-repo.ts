@@ -57,12 +57,13 @@ export function createTaskRepository(db: Database.Database) {
   })
 
   return {
-    create: create.immediate,
+    create: (workspaceId: string) => create.immediate(workspaceId),
     get: (id: string) => find.get(id),
-    listEvents: (id: string): TaskEvent[] => events.all(id).map((event) => ({
-      ...event,
-      payload: JSON.parse(event.payload) as unknown
-    })),
-    transition: transition.immediate
+    listEvents: (id: string): TaskEvent[] =>
+      events.all(id).map((event) => ({
+        ...event,
+        payload: JSON.parse(event.payload) as unknown
+      })),
+    transition: (id: string, status: TaskStatus) => transition.immediate(id, status)
   }
 }

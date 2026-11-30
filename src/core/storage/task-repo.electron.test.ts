@@ -23,7 +23,7 @@ test('extends a bootstrap database and restores the task and its ordered events 
   const tasks = createTaskRepository(db)
   let taskId: string
   try {
-    assert.equal(createWorkspaceRepository(db).list()[0].id, 'existing-workspace')
+    assert.equal(createWorkspaceRepository(db).list()[0]?.id, 'existing-workspace')
     const task = tasks.create('existing-workspace')
     taskId = task.id
     assert.equal(task.status, 'PENDING')
@@ -43,14 +43,15 @@ test('extends a bootstrap database and restores the task and its ordered events 
   try {
     const restored = createTaskRepository(reopened)
     assert.equal(restored.get(taskId)?.status, 'COMPLETED')
-    assert.deepEqual(restored.listEvents(taskId).map(({ sequence, type, payload }) =>
-      [sequence, type, payload]
-    ), [
-      [1, 'task_created', { status: 'PENDING' }],
-      [2, 'task_status_changed', { previousStatus: 'PENDING', status: 'RUNNING' }],
-      [3, 'task_status_changed', { previousStatus: 'RUNNING', status: 'AWAITING_APPROVAL' }],
-      [4, 'task_status_changed', { previousStatus: 'AWAITING_APPROVAL', status: 'COMPLETED' }]
-    ])
+    assert.deepEqual(
+      restored.listEvents(taskId).map(({ sequence, type, payload }) => [sequence, type, payload]),
+      [
+        [1, 'task_created', { status: 'PENDING' }],
+        [2, 'task_status_changed', { previousStatus: 'PENDING', status: 'RUNNING' }],
+        [3, 'task_status_changed', { previousStatus: 'RUNNING', status: 'AWAITING_APPROVAL' }],
+        [4, 'task_status_changed', { previousStatus: 'AWAITING_APPROVAL', status: 'COMPLETED' }]
+      ]
+    )
   } finally {
     reopened.close()
   }
@@ -62,11 +63,15 @@ test('protects audit rows and rolls back a status change when its event fails to
     const workspace = createWorkspaceRepository(db).save('/synthetic/workspace')
     const tasks = createTaskRepository(db)
     const task = tasks.create(workspace.id)
-    assert.throws(() => db.exec('UPDATE task_events SET type = \'changed\''), /append-only/)
+    assert.throws(() => db.exec("UPDATE task_events SET type = 'changed'"), /append-only/)
     assert.throws(() => db.exec('DELETE FROM task_events'), /append-only/)
-    assert.throws(() => db.exec(`
+    assert.throws(
+      () =>
+        db.exec(`
       INSERT OR REPLACE INTO task_events SELECT * FROM task_events;
-    `), /next event sequence/)
+    `),
+      /next event sequence/
+    )
     db.exec(`
       CREATE TRIGGER simulate_append_error BEFORE INSERT ON task_events
       BEGIN SELECT RAISE(ABORT, 'event append failed'); END;
@@ -89,9 +94,15 @@ test('indexes document line ranges and PDF pages within a workspace', () => {
     `)
     insert.run(workspace.id, 'notes.md', 'line', 2, 4)
     insert.run(workspace.id, 'brief.pdf', 'page', 2, 2)
-    assert.throws(() => insert.run(workspace.id, 'brief.pdf', 'page', 2, 3), { code: 'SQLITE_CONSTRAINT_CHECK' })
-    assert.throws(() => insert.run(workspace.id, 'notes.md', 'line', 2, 4), { code: 'SQLITE_CONSTRAINT_PRIMARYKEY' })
-    assert.throws(() => insert.run('missing', 'notes.md', 'line', 1, 1), { code: 'SQLITE_CONSTRAINT_FOREIGNKEY' })
+    assert.throws(() => insert.run(workspace.id, 'brief.pdf', 'page', 2, 3), {
+      code: 'SQLITE_CONSTRAINT_CHECK'
+    })
+    assert.throws(() => insert.run(workspace.id, 'notes.md', 'line', 2, 4), {
+      code: 'SQLITE_CONSTRAINT_PRIMARYKEY'
+    })
+    assert.throws(() => insert.run('missing', 'notes.md', 'line', 1, 1), {
+      code: 'SQLITE_CONSTRAINT_FOREIGNKEY'
+    })
   } finally {
     db.close()
   }

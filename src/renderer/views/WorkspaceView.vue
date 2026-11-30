@@ -1,41 +1,21 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import type { Workspace } from '../../shared/domain-types'
+import { onMounted } from 'vue'
 import { listWorkspaces, selectWorkspace } from '../api/workspaces'
+import { useWorkspaces } from '../composables/use-workspaces'
 
-const workspaces = ref<Workspace[]>([])
-const pending = ref(true)
-const error = ref('')
-
-onMounted(async () => {
-  try {
-    workspaces.value = await listWorkspaces()
-  } catch {
-    error.value = '读取工作区失败。'
-  } finally {
-    pending.value = false
-  }
+const { workspaces, pending, error, load, add } = useWorkspaces({
+  listWorkspaces,
+  selectWorkspace
 })
 
-async function addWorkspace() {
-  pending.value = true
-  error.value = ''
-  try {
-    const workspace = await selectWorkspace()
-    if (workspace) workspaces.value = await listWorkspaces()
-  } catch {
-    error.value = '保存工作区失败，请重新选择目录。'
-  } finally {
-    pending.value = false
-  }
-}
+onMounted(load)
 </script>
 
 <template>
   <main>
     <header>
       <h1>工作区</h1>
-      <button type="button" :disabled="pending" @click="addWorkspace">选择目录</button>
+      <button type="button" :disabled="pending" @click="add">选择目录</button>
     </header>
     <p v-if="error" role="alert">{{ error }}</p>
     <ul v-else-if="workspaces.length" aria-label="已授权目录">
@@ -47,12 +27,36 @@ async function addWorkspace() {
 </template>
 
 <style>
-:root { font-family: system-ui, sans-serif; color-scheme: light dark; }
-body { margin: 0; }
-main { max-width: 48rem; margin: 0 auto; padding: 2rem; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-h1 { font-size: 1.75rem; }
-button { font: inherit; padding: 0.5rem 0.8rem; }
-ul { padding-inline-start: 1.25rem; }
-li { padding-block: 0.4rem; overflow-wrap: anywhere; }
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+h1 {
+  font-size: 1.75rem;
+}
+button {
+  font: inherit;
+  padding: 0.5rem 0.8rem;
+}
+ul {
+  padding-inline-start: 1.25rem;
+}
+li {
+  padding-block: 0.4rem;
+  overflow-wrap: anywhere;
+}
 </style>

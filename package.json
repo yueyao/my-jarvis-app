@@ -16,11 +16,17 @@
     "setup:electron": "node node_modules/electron/install.js && npm run rebuild:native",
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
     "dev": "electron-vite dev",
-    "typecheck": "vue-tsc --noEmit",
-    "test": "node --test src/core/delivery/path-guard.test.ts eval/fixtures.test.ts && ELECTRON_RUN_AS_NODE=1 electron --test src/core/storage/task-repo.test.ts",
+    "typecheck": "vue-tsc --noEmit && tsc -p tsconfig.shared.json",
+    "test": "node scripts/ci/run-tests.mjs",
     "build": "npm run typecheck && electron-vite build",
     "pack:mac": "npm run build && electron-builder --mac --dir",
-    "test:packaged": "node scripts/ci/verify-packaged.mjs"
+    "test:packaged": "node scripts/ci/verify-packaged.mjs",
+    "format:check": "prettier --check \"src/**/*.{ts,js,vue,html}\" \"eval/**/*.ts\" \"scripts/**/*.{mjs,json}\" \"*.{mjs,ts,json}\" \".prettierrc.json\" \".github/**/*.{yaml,yml}\"",
+    "lint": "eslint --max-warnings=0 .",
+    "test:coverage": "node scripts/ci/run-tests.mjs --coverage",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "check:coverage": "node scripts/ci/diff-coverage.mjs",
+    "check:deps": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
     "better-sqlite3": "^12.6.2",
@@ -31,22 +37,37 @@
   },
   "devDependencies": {
     "@electron/rebuild": "^4.0.0",
+    "@eslint/js": "^10.0.1",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^24.0.0",
     "@vitejs/plugin-vue": "^6.0.0",
+    "acorn": "^8.19.0",
+    "ast-v8-to-istanbul": "^1.0.8",
     "electron": "43.8.13",
     "electron-builder": "^26.0.12",
     "electron-vite": "^5.0.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-vue": "^10.12.1",
+    "globals": "^16.5.0",
+    "istanbul-lib-coverage": "^3.2.2",
     "playwright-core": "1.65.1",
+    "prettier": "^3.10.1",
     "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
     "vite": "^7.3.0",
+    "vue-eslint-parser": "^10.4.2",
     "vue-tsc": "^3.2.0"
   },
   "build": {
     "appId": "com.yueyao.my-jarvis-app",
     "productName": "My Jarvis",
     "npmRebuild": false,
-    "files": ["out/**/*", "!**/*.map"],
+    "files": [
+      "out/**/*",
+      "!**/*.map"
+    ],
     "mac": {
       "category": "public.app-category.productivity"
     }
