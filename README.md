@@ -66,7 +66,7 @@ AI Worker 在补丁通过同一套验收后创建或更新 PR。工作流合入�
 
 1. 将 GitHub App 安装到本仓库，授予 **Contents** 和 **Pull requests** 读写权限。在仓库 **Settings → Secrets and variables → Actions** 添加变量 `APP_CLIENT_ID`，以及 Secrets `APP_PRIVATE_KEY` 和 `DEEPSEEK_API_KEY`。Worker 使用该 DeepSeek Key 处理任务描述和相关仓库代码。
 2. 创建 `ai-fix` 标签。仓库所有者为打开的 Issue 添加此标签可创建修复 PR，在同仓库、目标为默认分支的打开 PR 下评论 `/ai-fix 修复说明` 可更新该 PR。结果和运行链接会回写到原 Issue 或 PR。
-3. 在 **Actions → AI Worker → Run workflow** 选择默认分支并填写任务，也可手动启动。配置 `APP_CLIENT_ID` 后，每周一北京时间 11:00 会检查一个小缺陷。没有改动时，运行记录会说明结果。[AI Worker 工作流](./.github/workflows/ai-worker.yml)
+3. 在 **Actions → AI Worker → Run workflow** 选择默认分支并填写任务，也可手动启动。另将仓库变量 `AI_WORKER_SCHEDULE` 设为 `true` 后，每周一北京时间 11:00 会检查一个小缺陷。该开关默认关闭，计划在第 3 周核心模块落地后再启用。没有改动时，运行记录会说明结果。[AI Worker 工作流](./.github/workflows/ai-worker.yml)
 
 ## AI 协作声明
 
