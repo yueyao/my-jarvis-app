@@ -50,10 +50,21 @@ npm run dev
 | `npm run typecheck` | 检查 TypeScript 和 Vue 类型 |
 | `npm run build` | 构建主进程、preload 和渲染进程 |
 | `npm run pack:mac` | 生成当前架构用于本地验证的 macOS `.app` |
+| `npm run test:packaged` | 启动刚打包的应用，验证添加目录后重启仍可读取，并将截图保存在 `dist/verification/` |
 
 `npm ci` 会下载 Electron，并将 `better-sqlite3` 重建为 Electron 原生模块。使用 `npm ci --ignore-scripts` 安装时，随后运行 `npm run setup:electron` 完成相同的 Electron 初始化。
 
 Agent 执行、模型接入、全文索引、审批交付和自动化 Eval 按路线图分周实现。双架构 DMG 计划随 v0.1.0 发布。
+
+## GitHub Actions
+
+面向 `main` 的 PR、推送到 `main` 的提交和手动运行都会触发 `verify-pr`。macOS runner 使用 Node 24 和 npm 11 执行 `npm ci`、`npm test`、`npm run pack:mac`，随后从临时用户配置启动打包后的应用，验证工作区授权与重启恢复。Actions 运行摘要列出每步结果，桌面截图保留 7 天。[桌面验收工作流](./.github/workflows/ci-holdout.yml)
+
+AI Worker 在补丁通过同一套验收后创建或更新 PR。工作流合入默认分支后，可按以下方式启用。
+
+1. 将 GitHub App 安装到本仓库，授予 **Contents** 和 **Pull requests** 读写权限。在仓库 **Settings → Secrets and variables → Actions** 添加变量 `APP_CLIENT_ID`，以及 Secrets `APP_PRIVATE_KEY` 和 `DEEPSEEK_API_KEY`。Worker 使用该 DeepSeek Key 处理任务描述和相关仓库代码。
+2. 创建 `ai-fix` 标签。仓库所有者为打开的 Issue 添加此标签可创建修复 PR，在同仓库、目标为默认分支的打开 PR 下评论 `/ai-fix 修复说明` 可更新该 PR。结果和运行链接会回写到原 Issue 或 PR。
+3. 在 **Actions → AI Worker → Run workflow** 选择默认分支并填写任务，也可手动启动。配置 `APP_CLIENT_ID` 后，每周一北京时间 11:00 会检查一个小缺陷。没有改动时，运行记录会说明结果。[AI Worker 工作流](./.github/workflows/ai-worker.yml)
 
 ## AI 协作声明
 

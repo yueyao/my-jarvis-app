@@ -1,0 +1,97 @@
+name: Desktop verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      revision:
+        type: string
+        required: true
+      patch-id:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-pr:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        if: inputs.patch-id
+        with:
+          artifact-ids: ${{ inputs.patch-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/candidate
+
+      - name: Apply candidate to its original revision
+        if: inputs.patch-id
+        run: |
+          git apply --index "$RUNNER_TEMP/candidate/change.patch"
+          git diff --cached --exit-code --stat -- .github/workflows scripts/ci
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies and rebuild native modules
+        run: npm ci
+      - name: Run unit and fixture tests
+        id: tests
+        run: npm test
+      - name: Type-check, build and package the macOS app
+        id: package
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run pack:mac
+      - name: Check workspace persistence in the packaged app
+        id: smoke
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+        shell: bash
+        run: |
+          # Use the base branch's acceptance test once it exists on main.
+          script=scripts/ci/verify-packaged.mjs
+          git cat-file -e "$BASE_SHA^{commit}"
+          if git cat-file -e "$BASE_SHA:$script" 2>/dev/null; then
+            git show "$BASE_SHA:$script" | node --input-type=module
+          else
+            node "$script"
+          fi
+      - name: Save desktop screenshots
+        id: evidence
+        if: ${{ !cancelled() && steps.smoke.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-screenshots-${{ github.run_attempt }}
+          path: dist/verification/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Summarize verification
+        if: always()
+        env:
+          TESTS: ${{ steps.tests.outcome }}
+          PACKAGE: ${{ steps.package.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
+          EVIDENCE: ${{ steps.evidence.outputs.artifact-url }}
+        run: |
+          {
+            echo '## macOS 桌面验收'
+            echo '| 检查 | 结果 |'
+            echo '| --- | --- |'
+            echo "| 单元测试与评测夹具 | $TESTS |"
+            echo "| 类型检查、构建与打包 | $PACKAGE |"
+            echo "| 工作区授权与重启恢复 | $SMOKE |"
+            if [[ -n "$EVIDENCE" ]]; then echo; echo "[下载桌面截图]($EVIDENCE)"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
