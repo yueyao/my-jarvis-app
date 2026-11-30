@@ -1,41 +1,21 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import type { Workspace } from '../../shared/domain-types'
+import { onMounted } from 'vue'
 import { listWorkspaces, selectWorkspace } from '../api/workspaces'
+import { useWorkspaces } from '../composables/use-workspaces'
 
-const workspaces = ref<Workspace[]>([])
-const pending = ref(true)
-const error = ref('')
-
-onMounted(async () => {
-  try {
-    workspaces.value = await listWorkspaces()
-  } catch {
-    error.value = '读取工作区失败。'
-  } finally {
-    pending.value = false
-  }
+const { workspaces, pending, error, load, add } = useWorkspaces({
+  listWorkspaces,
+  selectWorkspace
 })
 
-async function addWorkspace() {
-  pending.value = true
-  error.value = ''
-  try {
-    const workspace = await selectWorkspace()
-    if (workspace) workspaces.value = await listWorkspaces()
-  } catch {
-    error.value = '保存工作区失败，请重新选择目录。'
-  } finally {
-    pending.value = false
-  }
-}
+onMounted(load)
 </script>
 
 <template>
   <main>
     <header>
       <h1>工作区</h1>
-      <button type="button" :disabled="pending" @click="addWorkspace">选择目录</button>
+      <button type="button" :disabled="pending" @click="add">选择目录</button>
     </header>
     <p v-if="error" role="alert">{{ error }}</p>
     <ul v-else-if="workspaces.length" aria-label="已授权目录">

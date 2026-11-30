@@ -11,7 +11,7 @@
 | 复杂度与 Vue | 生产函数圈复杂度最多 10、控制流嵌套最多 3 层，使错误路径可以逐项检查。列表使用稳定的业务标识。禁止修改 props、在 computed 中产生副作用和使用 v-html。富文本入口单独审查。 | `npm run lint` |
 | 进程边界 | 主进程可依赖 core、shared。core 可使用 Node，shared 保持环境无关。preload 仅访问 Electron 桥接、自身模块和 shared。renderer 仅访问自身、shared 和已审查的浏览器包（Vue、Pinia、Zod）。规则解析相对路径、TS 别名、重导出与动态导入。 | `npm run lint` |
 | 测试发现 | src 和 eval 下的 *.test.ts 归 Node；*.electron.test.ts 单独归 Electron，以使用正确的原生 ABI。保留夹具目录作为纯数据。禁止提交聚焦测试；跳过必须写出原因。 | `npm test` |
-| 核心覆盖率 | src/core、src/shared 新增和修改的可执行行合计至少 80%。以 Istanbul 语句起始行和函数入口计数，合并两套 V8 数据。未加载的文件计零，空白、注释和纯类型不计入。 | `npm run test:coverage` 后运行 `npm run check:coverage -- <基准提交>` |
+| 核心覆盖率 | src/core、src/shared、src/main/security、src/renderer/composables 新增和修改的可执行行合计至少 80%。主进程的特权校验和渲染层状态逻辑写成不依赖 Electron 与 DOM 的模块，以便在 Node 下测试。以 Istanbul 语句起始行和函数入口计数，合并两套 V8 数据。未加载的文件计零，空白、注释和纯类型不计入。 | `npm run test:coverage` 后运行 `npm run check:coverage -- <基准提交>` |
 | 安全 | 生产依赖的 high、critical 漏洞阻断。Gitleaks 扫描提交范围与暂存补丁，输出脱敏。扫描工具失败同样中止 CI。生产日志只经受审查的入口输出允许字段，启动异常仅记录事件和白名单错误码。 | `npm run check:deps`、安装 Gitleaks 后执行 `bash scripts/ci/check-secrets.sh <基准提交>` |
 
 PR 在 GitHub 生成的合并预览上验收，以该版本与目标分支的 merge base 对齐行号，AI 候选为应用补丁前的 revision。普通推送使用推送前的提交。未指定参数的本地覆盖率命令比较 HEAD 与工作区（含新文件）。源码或测试改变后重新生成 V8 数据。

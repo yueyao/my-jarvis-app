@@ -17,7 +17,7 @@ const base = git(
   (process.argv[2] || 'HEAD') + '^{commit}'
 ).trim()
 const splitPaths = (output) => output.split('\0').filter(Boolean)
-const scope = ['src/core', 'src/shared']
+const scope = ['src/core', 'src/shared', 'src/main/security', 'src/renderer/composables']
 const tracked = splitPaths(
   git('diff', '--name-only', '-z', '--no-renames', '--diff-filter=AMT', base, '--', ...scope)
 )
