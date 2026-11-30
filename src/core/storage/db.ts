@@ -1,13 +1,14 @@
 import Database from 'better-sqlite3'
 import { taskStatuses } from '../../shared/domain-types.ts'
 
-export function openDatabase(filename: string): Database.Database {
-  const db = new Database(filename)
-  try {
-    db.pragma('journal_mode = WAL')
-    db.pragma('foreign_keys = ON')
-    db.transaction(() => {
-      db.exec(`
+export type Migration = (db: Database.Database) => void
+
+// Append new steps; never edit or reorder released ones. All pending steps share one
+// transaction, so a step that rebuilds a table uses PRAGMA defer_foreign_keys.
+export const migrations: readonly Migration[] = [
+  // Version 1 keeps IF NOT EXISTS so unversioned week-1 databases are adopted in place.
+  (db) =>
+    db.exec(`
         CREATE TABLE IF NOT EXISTS workspaces (
           id TEXT PRIMARY KEY,
           path TEXT NOT NULL UNIQUE,
@@ -63,8 +64,26 @@ export function openDatabase(filename: string): Database.Database {
           ),
           PRIMARY KEY (workspace_id, relative_path, location_kind, start_position, end_position)
         ) STRICT;
-      `)
-    })()
+  `)
+]
+
+export function migrate(db: Database.Database, steps: readonly Migration[] = migrations): void {
+  db.transaction(() => {
+    const version: unknown = db.pragma('user_version', { simple: true })
+    if (typeof version !== 'number' || version > steps.length) {
+      throw new RangeError(`Unsupported database schema version: ${String(version)}`)
+    }
+    for (const step of steps.slice(version)) step(db)
+    db.pragma(`user_version = ${steps.length}`)
+  }).immediate()
+}
+
+export function openDatabase(filename: string): Database.Database {
+  const db = new Database(filename)
+  try {
+    db.pragma('journal_mode = WAL')
+    db.pragma('foreign_keys = ON')
+    migrate(db)
     return db
   } catch (error) {
     db.close()
