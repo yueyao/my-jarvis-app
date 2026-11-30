@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { openDatabase } from '../core/storage/db'
 import { createWorkspaceRepository } from '../core/storage/workspace-repo'
+import { logStartupError } from './security/log-sanitizer'
 import { registerWorkspaceIpc } from './ipc/workspace.ipc'
 
 const outputDirectory = dirname(fileURLToPath(import.meta.url))
@@ -27,27 +28,32 @@ async function openWindow() {
     }
   })
   window = mainWindow
-  mainWindow.on('closed', () => { window = null })
+  mainWindow.on('closed', () => {
+    window = null
+  })
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
   await mainWindow.loadURL(rendererUrl)
 }
 
 function reportStartupError(error: unknown) {
-  console.error(error)
+  logStartupError(error)
   dialog.showErrorBox('My Jarvis', '无法启动工作台。请查看开发终端中的错误信息。')
   app.quit()
 }
 
-void app.whenReady().then(async () => {
-  const db = openDatabase(join(app.getPath('userData'), 'jarvis.sqlite'))
-  app.once('will-quit', () => db.close())
-  registerWorkspaceIpc(() => window, rendererUrl, createWorkspaceRepository(db))
-  app.on('activate', () => {
-    if (!window) void openWindow().catch(reportStartupError)
+app
+  .whenReady()
+  .then(async () => {
+    const db = openDatabase(join(app.getPath('userData'), 'jarvis.sqlite'))
+    app.once('will-quit', () => db.close())
+    registerWorkspaceIpc(() => window, rendererUrl, createWorkspaceRepository(db))
+    app.on('activate', () => {
+      if (!window) openWindow().catch(reportStartupError)
+    })
+    await openWindow()
   })
-  await openWindow()
-}).catch(reportStartupError)
+  .catch(reportStartupError)
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

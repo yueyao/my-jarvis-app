@@ -47,12 +47,36 @@ async function addWorkspace() {
 </template>
 
 <style>
-:root { font-family: system-ui, sans-serif; color-scheme: light dark; }
-body { margin: 0; }
-main { max-width: 48rem; margin: 0 auto; padding: 2rem; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-h1 { font-size: 1.75rem; }
-button { font: inherit; padding: 0.5rem 0.8rem; }
-ul { padding-inline-start: 1.25rem; }
-li { padding-block: 0.4rem; overflow-wrap: anywhere; }
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+h1 {
+  font-size: 1.75rem;
+}
+button {
+  font: inherit;
+  padding: 0.5rem 0.8rem;
+}
+ul {
+  padding-inline-start: 1.25rem;
+}
+li {
+  padding-block: 0.4rem;
+  overflow-wrap: anywhere;
+}
 </style>

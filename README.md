@@ -58,6 +58,8 @@ Agent 执行、模型接入、全文索引、审批交付和自动化 Eval 按�
 
 ## GitHub Actions
 
+提交前运行 `npm run check`。PR 还会检查核心改动行覆盖率（至少 80%）、密钥及生产依赖漏洞。[工程质量约束](./CONSTRAINTS.md)
+
 面向 `main` 的 PR、推送到 `main` 的提交和手动运行都会触发 `verify-pr`。macOS runner 使用 Node 24 和 npm 11 执行 `npm ci`、`npm test`、`npm run pack:mac`，随后从临时用户配置启动打包后的应用，验证工作区授权与重启恢复。Actions 运行摘要列出每步结果，桌面截图保留 7 天。[桌面验收工作流](./.github/workflows/ci-holdout.yml)
 
 AI Worker 在补丁通过同一套验收后创建或更新 PR。工作流合入默认分支后，可按以下方式启用。

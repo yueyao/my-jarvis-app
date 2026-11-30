@@ -5,11 +5,17 @@ export interface Workspace {
 }
 
 export const taskStatuses = [
-  'PENDING', 'RUNNING', 'PAUSED', 'AWAITING_APPROVAL',
-  'COMPLETED', 'REJECTED', 'CANCELLED', 'FAILED'
+  'PENDING',
+  'RUNNING',
+  'PAUSED',
+  'AWAITING_APPROVAL',
+  'COMPLETED',
+  'REJECTED',
+  'CANCELLED',
+  'FAILED'
 ] as const
 
-export type TaskStatus = typeof taskStatuses[number]
+export type TaskStatus = (typeof taskStatuses)[number]
 
 export interface Task {
   id: string

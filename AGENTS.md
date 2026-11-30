@@ -1,5 +1,7 @@
 # Repository Guidelines
 
+Read [CONSTRAINTS.md](./CONSTRAINTS.md) before editing. Run `npm run check` before submitting.
+
 ## Project Structure & Module Organization
 
 My Jarvis is a macOS desktop app built with Electron, Vue 3, and TypeScript. `src/main/` owns the desktop lifecycle, IPC handlers, and privileged operations. `src/preload/` exposes the renderer API, and `src/shared/` defines IPC channels and contracts. Vue views, components, and renderer assets belong in `src/renderer/`. Storage, indexing, agent logic, and delivery live in `src/core/`. Unit tests sit beside their modules. Synthetic evaluation workspaces and scoring guidance live under `eval/`. Consult `docs/roadmap.md` for milestone scope and `docs/README.md` for Devlog and ADR conventions.
@@ -21,7 +23,7 @@ Use two-space indentation, single quotes, and omit trailing semicolons. Follow s
 
 ## Testing Guidelines
 
-Use Node's `node:test` and `node:assert/strict` in colocated `*.test.ts` files. Run `npm test` before submitting. For changes to workspace access, cover authorized paths, directory traversal, and symlink escapes. Verify packaged desktop behavior separately when changing Electron startup or native dependencies. Use synthetic data in fixtures, screenshots, and logs.
+Use Node's `node:test` and `node:assert/strict` in colocated `*.test.ts` files. Use `*.electron.test.ts` for tests requiring Electron’s native ABI. For changes to workspace access, cover authorized paths, directory traversal, and symlink escapes. Verify packaged desktop behavior separately when changing Electron startup or native dependencies. Use synthetic data in fixtures, screenshots, and logs.
 
 ## Commit & Pull Request Guidelines
 

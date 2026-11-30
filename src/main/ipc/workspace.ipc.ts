@@ -11,8 +11,14 @@ export function registerWorkspaceIpc(
   function requireWindow(event: IpcMainInvokeEvent): BrowserWindow {
     const window = getWindow()
     const frame = event.senderFrame
-    if (!window || window.isDestroyed() || event.sender !== window.webContents ||
-        !frame || frame !== window.webContents.mainFrame || frame.url !== rendererUrl) {
+    if (
+      !window ||
+      window.isDestroyed() ||
+      event.sender !== window.webContents ||
+      !frame ||
+      frame !== window.webContents.mainFrame ||
+      frame.url !== rendererUrl
+    ) {
       throw new Error('Untrusted workspace request')
     }
     return window
