@@ -1,0 +1,223 @@
+name: AI Worker
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      task_prompt:
+        description: 希望 My Jarvis 完成的任务
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-worker-${{ github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    if: >-
+      (github.event_name == 'schedule' && vars.APP_CLIENT_ID != '') ||
+      (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch) ||
+      (github.event.sender.login == github.repository_owner &&
+       ((github.event_name == 'issues' && github.event.label.name == 'ai-fix' && github.event.issue.state == 'open') ||
+        (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+         (github.event.comment.body == '/ai-fix' || startsWith(github.event.comment.body, '/ai-fix ')))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      revision: ${{ steps.target.outputs.revision }}
+      branch: ${{ steps.target.outputs.branch }}
+      patch-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Resolve the task branch
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          revision=$GITHUB_SHA
+          branch="ai/task-${ISSUE_NUMBER:-run}-$GITHUB_RUN_ID"
+          if [[ "$GITHUB_EVENT_NAME" == issue_comment ]]; then
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$ISSUE_NUMBER")
+            jq -e --arg repo "$GITHUB_REPOSITORY" --arg base "$DEFAULT_BRANCH" '
+              .state == "open" and .head.repo.full_name == $repo and
+              .base.ref == $base and .head.ref != $base' <<< "$pr" >/dev/null || {
+              echo 'The command requires an open PR from this repository targeting the default branch.' >&2
+              exit 1
+            }
+            revision=$(jq -r '.head.sha' <<< "$pr")
+            branch=$(jq -r '.head.ref' <<< "$pr")
+          fi
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install coding agent outside the checkout
+        run: npm install --prefix "$RUNNER_TEMP/agent" --no-audit --no-fund @anthropic-ai/claude-code@2.1.308
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.revision }}
+          persist-credentials: false
+      - name: Generate candidate edits
+        env:
+          ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.DEEPSEEK_API_KEY }}
+          ANTHROPIC_MODEL: deepseek-v4-pro
+        shell: bash
+        run: |
+          : "${ANTHROPIC_AUTH_TOKEN:?Configure the DEEPSEEK_API_KEY repository secret}"
+          {
+            echo 'Read AGENTS.md and make the focused change requested for My Jarvis.'
+            echo 'A separate macOS runner tests your files. Leave them unchanged if no fix is needed.'
+            case "$GITHUB_EVENT_NAME" in
+              workflow_dispatch) jq -r '.inputs.task_prompt' "$GITHUB_EVENT_PATH" ;;
+              issues) jq -r '.issue | .title, .body' "$GITHUB_EVENT_PATH" ;;
+              issue_comment) jq -r '.issue.title, .issue.body, .comment.body' "$GITHUB_EVENT_PATH" ;;
+              schedule) echo 'Inspect My Jarvis and fix one small, demonstrable defect if found.' ;;
+            esac
+          } | "$RUNNER_TEMP/agent/node_modules/.bin/claude" -p --max-turns 20 \
+            --safe-mode --restricted --strict-mcp-config --permission-mode acceptEdits \
+            --tools 'Read,Glob,Grep,Edit,Write'
+      - name: Capture changes including new files
+        id: diff
+        run: |
+          git add --all
+          if ! git diff --cached --quiet; then
+            git diff --cached --binary --full-index > "$RUNNER_TEMP/change.patch"
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '本次任务没有产生改动。' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        id: upload
+        if: steps.diff.outputs.changed == 'true'
+        with:
+          name: candidate-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/change.patch
+          retention-days: 7
+          if-no-files-found: error
+
+  verify:
+    needs: generate
+    if: needs.generate.outputs.patch-id != ''
+    uses: ./.github/workflows/ci-holdout.yml
+    with:
+      revision: ${{ needs.generate.outputs.revision }}
+      patch-id: ${{ needs.generate.outputs.patch-id }}
+
+  publish:
+    needs: [generate, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      url: ${{ steps.pr.outputs.url }}
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: bot
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.generate.outputs.revision }}
+          token: ${{ steps.bot.outputs.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.generate.outputs.patch-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/candidate
+      - name: Publish the verified revision
+        id: pr
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          BRANCH: ${{ needs.generate.outputs.branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          parent=$(git rev-parse HEAD)
+          git apply --cached "$RUNNER_TEMP/candidate/change.patch"
+          git -c user.name='My Jarvis AI' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            -c core.hooksPath=/dev/null commit -m 'fix: apply verified My Jarvis task'
+
+          if [[ "$GITHUB_EVENT_NAME" == issue_comment ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$ISSUE_NUMBER" |
+              jq -e --arg sha "$parent" --arg branch "$BRANCH" --arg repo "$GITHUB_REPOSITORY" --arg base "$DEFAULT_BRANCH" '
+                .state == "open" and .head.sha == $sha and .head.ref == $branch and
+                .head.repo.full_name == $repo and .base.ref == $base' >/dev/null
+            git push --force-with-lease="refs/heads/$BRANCH:$parent" origin "HEAD:refs/heads/$BRANCH"
+            url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$ISSUE_NUMBER"
+          else
+            if git ls-remote --exit-code --heads origin "refs/heads/$BRANCH" >/dev/null; then
+              # Resume publication if a previous attempt pushed before PR creation failed.
+              git fetch --depth=2 origin "refs/heads/$BRANCH"
+              [[ $(git rev-parse FETCH_HEAD^) == "$parent" ]]
+              [[ $(git rev-parse 'FETCH_HEAD^{tree}') == "$(git rev-parse 'HEAD^{tree}')" ]]
+            else
+              [[ $? == 2 ]]
+              git push --force-with-lease="refs/heads/$BRANCH:" origin "HEAD:refs/heads/$BRANCH"
+            fi
+            url=$(gh pr list --head "$BRANCH" --base "$DEFAULT_BRANCH" --state open --json url --jq '.[0].url // empty')
+            if [[ -z "$url" ]]; then
+              task=$(jq -r '(.issue.title // .inputs.task_prompt // "检查并修复 My Jarvis 缺陷") | split("\n")[0] | .[:120]' "$GITHUB_EVENT_PATH")
+              {
+                echo '## 改动与原因'
+                printf '\n%s\n' "$task"
+                if [[ -n "$ISSUE_NUMBER" ]]; then printf '\nRefs #%s\n' "$ISSUE_NUMBER"; fi
+                echo
+                echo '## 验证'
+                echo
+                echo "macOS 单元测试、打包和工作区重启恢复测试均已通过。[验收报告与截图]($RUN_URL)"
+              } > "$RUNNER_TEMP/pr.md"
+              url=$(gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" --title "[AI] $task" --body-file "$RUNNER_TEMP/pr.md")
+            fi
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "[查看 PR]($url)" >> "$GITHUB_STEP_SUMMARY"
+
+  feedback:
+    needs: [generate, verify, publish]
+    if: ${{ !cancelled() && github.event.issue.number && needs.generate.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Report the result on the originating issue or PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GENERATED: ${{ needs.generate.result }}
+          PATCH_ID: ${{ needs.generate.outputs.patch-id }}
+          PR_URL: ${{ needs.publish.outputs.url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ -n "$PR_URL" ]]; then
+            message="已发布通过 macOS 验收的改动。$PR_URL"
+          elif [[ "$GENERATED" == success && -z "$PATCH_ID" ]]; then
+            message='本次任务没有产生改动。'
+          else
+            message='自动修复失败，请查看运行记录中的失败步骤。'
+          fi
+          printf '%s\n\n[查看运行记录](%s)\n' "$message" "$RUN_URL" > "$RUNNER_TEMP/result.md"
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/result.md"
+          if [[ "$GITHUB_EVENT_NAME" == issues ]]; then
+            gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label ai-fix
+          fi

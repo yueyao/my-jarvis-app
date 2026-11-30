@@ -1,0 +1,72 @@
+my-jarvis-app/
+├── docs/
+│   ├── adr/                      # 架构决策记录[span_1](start_span)[span_1](end_span)
+│   ├── devlog/                   # 每周开发日志与 AI 协作记录[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
+│   └── roadmap2.md               # 12 周工程路线图
+├── eval/                         # 脱离 Electron UI 的自动化评测套件
+│   ├── fixtures/                 # 20 个固定用例（15 正常 + 5 异常）工作区资料[span_5](start_span)[span_5](end_span)
+│   ├── rubrics/                  # 预期输出与评分表[span_6](start_span)[span_6](end_span)
+│   └── run-eval.ts               # CLI 入口：直接导入 src/core 批量运行评测
+├── src/
+│   ├── shared/                   # 【全端共享】纯类型、常量与契约（无业务逻辑）
+│   │   ├── ipc-channels.ts       # IPC 通道名枚举（单一数据源）
+│   │   ├── ipc-contracts.ts      # 主进程/渲染进程入参与返回值 TS 类型
+│   │   ├── domain-types.ts       # Task, TaskEvent, Citation, Artifact 等领域模型
+│   │   └── error-codes.ts        # 标准化错误码（401/429/断网/路径越界等）[span_7](start_span)[span_7](end_span)
+│   │
+│   ├── core/                     # 【纯 TS 业务内核】严禁 import 'electron'
+│   │   ├── agent/
+│   │   │   ├── runtime.ts        # Agent 状态机循环（步数上限、超时、暂停/恢复）[span_8](start_span)[span_8](end_span)[span_9](start_span)[span_9](end_span)
+│   │   │   ├── templates.ts      # 内置「项目周报」「会议跟进」Prompt 与结构约束[span_10](start_span)[span_10](end_span)[span_11](start_span)[span_11](end_span)
+│   │   │   └── verifier.ts       # 引用幻觉校验器（反查索引验证行/页码真实性）
+│   │   ├── llm/
+│   │   │   ├── provider.ts       # 模型适配层抽象接口（方便后续扩展多模型）
+│   │   │   ├── deepseek.ts       # DeepSeek SSE 流式实现与 AbortController 取消[span_12](start_span)[span_12](end_span)[span_13](start_span)[span_13](end_span)
+│   │   │   └── mock-provider.ts  # 单元测试与边界验证用的模拟模型[span_14](start_span)[span_14](end_span)
+│   │   ├── tools/
+│   │   │   ├── registry.ts       # 工具注册表与 Zod 参数校验[span_15](start_span)[span_15](end_span)
+│   │   │   ├── list-files.ts     # 工具 1：列出授权目录文件
+│   │   │   ├── search-docs.ts    # 工具 2：本地关键词检索[span_16](start_span)[span_16](end_span)
+│   │   │   ├── read-chunk.ts     # 工具 3：按行号或页码读取原文片段[span_17](start_span)[span_17](end_span)[span_18](start_span)[span_18](end_span)
+│   │   │   └── propose-draft.ts  # 工具 4：提交报告.md 与行动清单.csv 草稿（不写盘）[span_19](start_span)[span_19](end_span)
+│   │   ├── indexer/
+│   │   │   ├── tokenizer.ts      # 纯 TS 中英文 Bigram 分词预处理
+│   │   │   ├── extractors/       # MD/TXT 按行提取、PDF 按页提取[span_20](start_span)[span_20](end_span)[span_21](start_span)[span_21](end_span)
+│   │   │   └── sync.ts           # 基于 mtime/hash 的增量索引更新[span_22](start_span)[span_22](end_span)
+│   │   ├── storage/
+│   │   │   ├── db.ts             # better-sqlite3 初始化（WAL 模式）与迁移脚本[span_23](start_span)[span_23](end_span)
+│   │   │   ├── task-repo.ts      # tasks & task_events 有序事件流读写[span_24](start_span)[span_24](end_span)
+│   │   │   └── index-repo.ts     # FTS5 文件索引表读写[span_25](start_span)[span_25](end_span)
+│   │   └── delivery/
+│   │       ├── path-guard.ts     # 基于 realpath 的工作区路径白名单防越界校验[span_26](start_span)[span_26](end_span)
+│   │       └── writer.ts         # 独立输出目录原子写入与幂等控制[span_27](start_span)[span_27](end_span)[span_28](start_span)[span_28](end_span)
+│   │
+│   ├── main/                     # 【Electron 主进程壳】仅负责 OS 能力与依赖注入
+│   │   ├── index.ts              # App 生命周期、窗口创建、启动时未完成任务恢复调度[span_29](start_span)[span_29](end_span)
+│   │   ├── ipc/                  # 注册 ipcMain.handle，调用 src/core 能力
+│   │   │   ├── workspace.ipc.ts  # 唤起系统目录选择框 dialog.showOpenDialog
+│   │   │   ├── task.ipc.ts       # 创建/暂停/取消/恢复任务，推送 task_events 流[span_30](start_span)[span_30](end_span)
+│   │   │   ├── approval.ipc.ts   # 审批批准/拒绝（仅此处触发核心写入）[span_31](start_span)[span_31](end_span)
+│   │   │   └── settings.ipc.ts   # API Key 存取、连通性测试、导出脱敏诊断包[span_32](start_span)[span_32](end_span)
+│   │   ├── security/
+│   │   │   ├── secret-store.ts   # 封装 Electron safeStorage 加密保存密钥[span_33](start_span)[span_33](end_span)
+│   │   │   └── log-sanitizer.ts  # 日志脱敏器（过滤密钥与文档正文）[span_34](start_span)[span_34](end_span)
+│   │   ├── workers/
+│   │   │   └── index-worker.ts   # Node Worker Thread：隔离重型 PDF 解析与索引，防卡顿
+│   │   └── desktop/
+│   │       ├── tray.ts           # macOS 系统托盘[span_35](start_span)[span_35](end_span)[span_36](start_span)[span_36](end_span)
+│   │       └── shortcuts.ts      # 全局快捷键[span_37](start_span)[span_37](end_span)[span_38](start_span)[span_38](end_span)
+│   │
+│   ├── preload/                  # 【安全桥接层】
+│   │   └── index.ts              # contextBridge 暴露严格类型的业务 API（严禁暴露 fs）
+│   │
+│   └── renderer/                 # 【Vue 3 渲染进程】纯 UI 与状态投影[span_39](start_span)[span_39](end_span)
+│       ├── api/                  # 封装 window.jarvisApi 调用
+│       ├── stores/               # Pinia（仅做 task_events 的内存投影，非事实来源）
+│       ├── components/
+│       │   ├── TimelineView.vue  # 实时步骤状态与工具调用审计时间线[span_40](start_span)[span_40](end_span)
+│       │   ├── CitationDrawer.vue# 原文预览与行/页码高亮定位[span_41](start_span)[span_41](end_span)[span_42](start_span)[span_42](end_span)
+│       │   ├── DraftApproval.vue # Markdown 预览、CSV 表格预览与批准/拒绝[span_43](start_span)[span_43](end_span)[span_44](start_span)[span_44](end_span)
+│       │   └── PrivacyModal.vue  # 首次发送数据前的显式告知弹窗[span_45](start_span)[span_45](end_span)
+│       └── views/
+└── electron.vite.config.ts       # electron-vite 构建配置[span_46](start_span)[span_46](end_span)

@@ -1,0 +1,4 @@
+Beacon update / 2026-11-27
+Two pilot kiosks passed the brightness check.
+Rowan will measure battery draw by 2026-12-02.
+Outdoor deployment has not been approved.
