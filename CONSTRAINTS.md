@@ -1,6 +1,6 @@
 # My Jarvis 工程质量约束
 
-适用于普通 PR 和 AI Worker。提交前运行 `npm run check`。CI 的 `verify-pr` 另行检查生产依赖、密钥、改动行覆盖率，并启动打包后的应用验证授权目录的重启恢复。仓库维护者管理 GitHub 的必过状态设置。
+适用于普通 PR 和 AI Worker。提交前运行 `npm run check`。CI 的 `static` 任务在 Ubuntu 上检查格式、Lint 和类型，`verify-pr` 任务在 macOS 上另行检查生产依赖、密钥、改动行覆盖率，并启动打包后的应用验证授权目录的重启恢复。仓库维护者管理 GitHub 的必过状态设置。
 
 ## 自动检查
 

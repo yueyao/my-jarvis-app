@@ -19,9 +19,13 @@ permissions:
   contents: read
 
 jobs:
-  verify-pr:
-    runs-on: macos-15
-    timeout-minutes: 30
+  # Fast feedback on Linux. These checks need no Electron binary or native rebuild.
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: static-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +52,65 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          # Candidate runs share the default branch cache scope, so they never write to it.
+          cache: ${{ !inputs.patch-id && 'npm' || '' }}
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+      - name: Check formatting, lint and types
+        shell: bash
+        run: |
+          for check in format:check lint typecheck; do
+            if ! npm run "$check" 2>&1 | tee "$RUNNER_TEMP/static-check.log"; then
+              {
+                echo "### Failed: npm run $check"
+                echo '<pre>'
+                tail -c 12000 "$RUNNER_TEMP/static-check.log" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+                echo '</pre>'
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+          done
+
+  verify-pr:
+    runs-on: macos-15
+    timeout-minutes: 30
+    concurrency:
+      group: verify-pr-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        if: inputs.patch-id
+        with:
+          artifact-ids: ${{ inputs.patch-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/candidate
+
+      - name: Apply candidate to its original revision
+        if: inputs.patch-id
+        env:
+          TRUSTED_SHA: ${{ github.sha }}
+        run: |
+          git apply --index "$RUNNER_TEMP/candidate/change.patch"
+          git show "$TRUSTED_SHA:scripts/ci/check-candidate.mjs" > "$RUNNER_TEMP/check-candidate.mjs"
+          node "$RUNNER_TEMP/check-candidate.mjs" "$TRUSTED_SHA"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: ${{ !inputs.patch-id && 'npm' || '' }}
+      # @electron/get verifies downloads against the checksums shipped in the electron package.
+      - uses: actions/cache@v4
+        if: ${{ !inputs.patch-id }}
+        with:
+          path: ~/Library/Caches/electron
+          key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: electron-${{ runner.os }}-${{ runner.arch }}-
       - name: Select verification base
         env:
           CANDIDATE_BASE: ${{ inputs.revision }}
@@ -72,21 +135,6 @@ jobs:
           bash scripts/ci/check-secrets.sh "$QUALITY_BASE"
       - name: Install locked dependencies and rebuild native modules
         run: npm ci
-      - name: Check formatting, lint and types
-        id: static
-        shell: bash
-        run: |
-          for check in format:check lint typecheck; do
-            if ! npm run "$check" 2>&1 | tee "$RUNNER_TEMP/static-check.log"; then
-              {
-                echo "### Failed: npm run $check"
-                echo '<pre>'
-                tail -c 12000 "$RUNNER_TEMP/static-check.log" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
-                echo '</pre>'
-              } >> "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
-          done
       - name: Audit locked production dependencies
         id: deps
         run: npm run check:deps
@@ -127,7 +175,6 @@ jobs:
       - name: Summarize verification
         if: always()
         env:
-          STATIC: ${{ steps.static.outcome }}
           SECRETS_SCAN: ${{ steps.secrets-scan.outcome }}
           DEPS: ${{ steps.deps.outcome }}
           COVERAGE: ${{ steps.coverage.outcome }}
@@ -138,9 +185,9 @@ jobs:
         run: |
           {
             echo '## macOS 桌面验收'
+            echo '格式、Lint 与类型检查见 static 任务。'
             echo '| 检查 | 结果 |'
             echo '| --- | --- |'
-            echo "| 格式、Lint、类型 | $STATIC |"
             echo "| 密钥扫描 | $SECRETS_SCAN |"
             echo "| 生产依赖审计 | $DEPS |"
             echo "| 核心变更行覆盖率 | $COVERAGE |"
