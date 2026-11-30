@@ -29,6 +29,8 @@ Tests use `node:test` with native TypeScript type-stripping (no transpiler). `sc
 
 Any test touching SQLite must be named `*.electron.test.ts`.
 
+`docs/testing.md` defines the test layers (L0–L7), requirements (R1–R7) and test infrastructure (T1–T11) delivered week by week; each roadmap week has a 测试 item, and a feature is done only when its tests land. Key rules: tests never hit the network or a real model (scripted mock provider / local fake DeepSeek server), runtime behavior is asserted via `task_events` snapshots (`UPDATE_SNAPSHOTS=1` to update), test doubles only enter test builds via the build-time `__JARVIS_TEST_BUILD__` flag, and real-model evals (`npm run eval`) run weekly/manually, not in PRs.
+
 To keep privileged and UI logic testable under plain Node, put it in modules that don't import `electron` at runtime or touch the DOM: IPC sender checks in `src/main/security/` (see `ipc-guard.ts`), renderer state in `src/renderer/composables/` (Vue reactivity runs in Node). These directories are inside the changed-line coverage gate alongside `src/core` and `src/shared`. `eval/fixtures/**` is data only — never put tests there, and don't reformat fixture files (citation line numbers depend on exact bytes).
 
 Because tests run unbundled under Node, **runtime (non-`type`) relative imports in code reachable from tests must include the `.ts` extension** (e.g. `db.ts` imports `'../../shared/domain-types.ts'`). Type-only imports and code only loaded by Vite (main/preload/renderer) can omit it.
@@ -57,7 +59,7 @@ Key invariants:
 
 ## Current state
 
-The project follows a 12-week roadmap (`docs/roadmap.md`); week 1 is done. Implemented: workspace selection/persistence, SQLite schema with versioned migrations, task repo + state machine, path guard, log sanitizer, eval fixtures (`eval/fixtures/cases.json`, 20 cases). Most other files under `src/core/{agent,llm,tools,indexer,delivery/writer}`, `src/main/{ipc,desktop,workers}` and renderer components are 2-line placeholders. `arch.txt` is the target layout and describes each placeholder's intended responsibility. `.pa/` holds ignored planning notes.
+The project follows a 15-week learning roadmap (`docs/roadmap.md`): weeks 1–12 build a solid task agent, weeks 13–15 add memory, scheduling, Skills and MCP; signing/notarization and public distribution are out of scope. Week 1 is done. Implemented: workspace selection/persistence, SQLite schema with versioned migrations, task repo + state machine, path guard, log sanitizer, eval fixtures (`eval/fixtures/cases.json`, 20 cases). Most other files under `src/core/{agent,llm,tools,indexer,delivery/writer}`, `src/main/{ipc,desktop,workers}` and renderer components are 2-line placeholders. `arch.txt` is the target layout and describes each placeholder's intended responsibility. `.pa/` holds ignored planning notes.
 
 ## Gate rules that commonly bite
 

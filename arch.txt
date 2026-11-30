@@ -2,7 +2,8 @@ my-jarvis-app/
 ├── docs/
 │   ├── adr/                      # 架构决策记录[span_1](start_span)[span_1](end_span)
 │   ├── devlog/                   # 每周开发日志与 AI 协作记录[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
-│   └── roadmap2.md               # 12 周工程路线图
+│   ├── roadmap.md                # 15 周工程路线图（学习、开发与测试）
+│   └── testing.md                # 测试策略与测试设施
 ├── eval/                         # 脱离 Electron UI 的自动化评测套件
 │   ├── fixtures/                 # 20 个固定用例（15 正常 + 5 异常）工作区资料[span_5](start_span)[span_5](end_span)
 │   ├── rubrics/                  # 预期输出与评分表[span_6](start_span)[span_6](end_span)

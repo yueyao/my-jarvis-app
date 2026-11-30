@@ -30,7 +30,8 @@ my-jarvis-app 是一个面向 macOS 的桌面 Personal Agent。它从你授权�
 
 ## 文档
 
-- [12 周工程路线图](./docs/roadmap.md)
+- [工程路线图](./docs/roadmap.md)
+- [测试策略](./docs/testing.md)
 - [工程目录草案](./arch.txt)
 - [公开开发文档规范](./docs/README.md)
 - [开发日志](./docs/devlog/) · [架构决策记录](./docs/adr/)
@@ -54,7 +55,7 @@ npm run dev
 
 `npm ci` 会下载 Electron，并将 `better-sqlite3` 重建为 Electron 原生模块。使用 `npm ci --ignore-scripts` 安装时，随后运行 `npm run setup:electron` 完成相同的 Electron 初始化。
 
-Agent 执行、模型接入、全文索引、审批交付和自动化 Eval 按路线图分周实现。双架构 DMG 计划随 v0.1.0 发布。
+Agent 执行、模型接入、全文索引、审批交付和自动化 Eval 按路线图分周实现。签名公证与双架构 DMG 不在当前 15 周计划内。
 
 ## GitHub Actions
 
@@ -74,7 +75,7 @@ AI Worker 在补丁通过同一套验收后创建或更新 PR。工作流合入�
 
 ## 参与
 
-欢迎通过 [Issues](https://github.com/yueyao/my-jarvis-app/issues/new/choose) 报告问题或提出功能建议，也可以在 [Discussions](https://github.com/yueyao/my-jarvis-app/discussions) 交流使用场景和开发进展。安全问题请通过[私密渠道](./SECURITY.md)报告。贡献指南计划在第 11 周补齐，`good first issue` 随 v0.1.0 发布整理。
+欢迎通过 [Issues](https://github.com/yueyao/my-jarvis-app/issues/new/choose) 报告问题或提出功能建议，也可以在 [Discussions](https://github.com/yueyao/my-jarvis-app/discussions) 交流使用场景和开发进展。安全问题请通过[私密渠道](./SECURITY.md)报告。贡献指南与 `good first issue` 将在路线图完成后视需要补充。
 
 本地开发命令和 PR 约定见 [Repository Guidelines](./AGENTS.md)。
 
