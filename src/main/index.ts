@@ -1,10 +1,12 @@
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { openDatabase } from '../core/storage/db'
 import { createWorkspaceRepository } from '../core/storage/workspace-repo'
-import { logStartupError } from './security/log-sanitizer'
+import { registerSettingsIpc } from './ipc/settings.ipc'
 import { registerWorkspaceIpc } from './ipc/workspace.ipc'
+import { logStartupError } from './security/log-sanitizer'
+import { createSecretStore } from './security/secret-store'
 
 const outputDirectory = dirname(fileURLToPath(import.meta.url))
 const developmentUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL
@@ -48,6 +50,11 @@ app
     const db = openDatabase(join(app.getPath('userData'), 'jarvis.sqlite'))
     app.once('will-quit', () => db.close())
     registerWorkspaceIpc(() => window, rendererUrl, createWorkspaceRepository(db))
+    const secrets = createSecretStore(
+      safeStorage,
+      join(app.getPath('userData'), 'secrets', 'deepseek-api-key.bin')
+    )
+    registerSettingsIpc(ipcMain, () => window, rendererUrl, secrets)
     app.on('activate', () => {
       if (!window) openWindow().catch(reportStartupError)
     })

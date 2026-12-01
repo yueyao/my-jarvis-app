@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { listWorkspaces, selectWorkspace } from '../api/workspaces'
+import ApiKeySettings from '../components/ApiKeySettings.vue'
 import { useWorkspaces } from '../composables/use-workspaces'
 
 const { workspaces, pending, error, load, add } = useWorkspaces({
@@ -23,6 +24,7 @@ onMounted(load)
     </ul>
     <p v-else-if="pending" role="status">正在读取工作区…</p>
     <p v-else>选择一个本地目录，将其添加为工作区。</p>
+    <ApiKeySettings />
   </main>
 </template>
 
@@ -47,6 +49,10 @@ header {
 }
 h1 {
   font-size: 1.75rem;
+}
+h2 {
+  font-size: 1.25rem;
+  margin-block-start: 2.5rem;
 }
 button {
   font: inherit;
