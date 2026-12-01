@@ -14,5 +14,11 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["electron.vite.config.ts", "src/**/*.ts", "src/**/*.vue", "eval/**/*.ts"]
+  "include": [
+    "electron.vite.config.ts",
+    "src/**/*.ts",
+    "src/**/*.vue",
+    "eval/**/*.ts",
+    "test/**/*.ts"
+  ]
 }
