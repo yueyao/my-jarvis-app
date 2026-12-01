@@ -1,0 +1,14 @@
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"role":"assistant","content":null,"reasoning_content":"先看"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+: keep-alive
+
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"content":null,"reasoning_content":"资料。"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"content":"本周"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"content":"完成了两项。"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"content":""},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":20,"completion_tokens":9,"total_tokens":29,"prompt_tokens_details":{"cached_tokens":16},"prompt_cache_hit_tokens":16,"prompt_cache_miss_tokens":4}}
+
+data: [DONE]
+

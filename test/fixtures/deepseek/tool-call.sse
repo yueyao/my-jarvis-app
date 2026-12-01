@@ -1,0 +1,12 @@
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"role":"assistant","content":null,"reasoning_content":"需要列出文件。"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_0","type":"function","function":{"name":"list_files","arguments":""}}]},"logprobs":null,"finish_reason":null}],"usage":null}
+
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"dir\""}}]},"logprobs":null,"finish_reason":null}],"usage":null}
+
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":":\"notes\"}"}}]},"logprobs":null,"finish_reason":null}],"usage":null}
+
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"content":""},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":20,"completion_tokens":9,"total_tokens":29,"prompt_tokens_details":{"cached_tokens":16},"prompt_cache_hit_tokens":16,"prompt_cache_miss_tokens":4}}
+
+data: [DONE]
+
