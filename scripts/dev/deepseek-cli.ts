@@ -1,7 +1,8 @@
 // Week 2 spike: one tool-call round trip against the real DeepSeek API, run by hand.
-//   DEEPSEEK_API_KEY=... npm run deepseek:cli
-//   DEEPSEEK_API_KEY=... npm run record:deepseek    # also saves scrubbed SSE fixtures
-// The key is read from the environment only and is never written anywhere.
+//   npm run deepseek:cli
+//   npm run record:deepseek    # also saves scrubbed SSE fixtures
+// Configuration comes from the environment, which the npm scripts fill from .env (see
+// .env.example). The key is never written anywhere.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -11,9 +12,13 @@ import type { ChatMessage, ToolDefinition } from '../../src/core/llm/provider.ts
 const { values } = parseArgs({
   options: { record: { type: 'boolean', default: false }, model: { type: 'string' } }
 })
-const apiKey = process.env.DEEPSEEK_API_KEY
+// Empty values in .env count as unset.
+const env = (name: string) => process.env[name]?.trim() || undefined
+const model = values.model ?? env('DEEPSEEK_MODEL')
+const baseUrl = env('DEEPSEEK_BASE_URL')
+const apiKey = env('DEEPSEEK_API_KEY')
 if (!apiKey) {
-  console.error('Set DEEPSEEK_API_KEY in the environment first.')
+  console.error('Set DEEPSEEK_API_KEY in .env (copy .env.example) or the environment first.')
   process.exit(1)
 }
 
@@ -38,7 +43,8 @@ const recordingFetch: typeof fetch = async (input, init) => {
 
 const provider = createDeepSeekProvider({
   apiKey,
-  ...(values.model ? { model: values.model } : {}),
+  ...(model ? { model } : {}),
+  ...(baseUrl ? { baseUrl } : {}),
   ...(values.record ? { fetch: recordingFetch } : {})
 })
 
