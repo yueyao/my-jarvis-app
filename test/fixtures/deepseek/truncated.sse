@@ -1,0 +1,6 @@
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"role":"assistant","content":null,"reasoning_content":"先看"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+: keep-alive
+
+data: {"id":"<id>","object":"chat.completion.chunk","created":0,"model":"deepseek-flash","system_fingerprint":"<fingerprint>","choices":[{"index":0,"delta":{"content":null,"reasoning_content":"资料。"},"logprobs":null,"finish_reason":null}],"usage":null}
+
