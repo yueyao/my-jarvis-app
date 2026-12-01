@@ -1,10 +1,13 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import electron from 'electron'
 import { discoverTests } from './test-files.mjs'
 
 const coverage = process.argv.includes('--coverage')
+// T1: every test process, Node or Electron, may only reach loopback addresses.
+const networkGuard = pathToFileURL(resolve('test/support/network-guard.ts')).href
 if (coverage) rmSync('coverage/v8', { recursive: true, force: true })
 for (const [runtime, tests] of discoverTests()) {
   if (!tests.length) continue
@@ -16,7 +19,13 @@ for (const [runtime, tests] of discoverTests()) {
   }
   execFileSync(
     runtime === 'electron' ? electron : process.execPath,
-    ['--test', '--test-reporter=./scripts/ci/test-reporter.mjs', ...tests],
+    [
+      '--import',
+      networkGuard,
+      '--test',
+      '--test-reporter=./scripts/ci/test-reporter.mjs',
+      ...tests
+    ],
     { env, stdio: 'inherit' }
   )
 }
