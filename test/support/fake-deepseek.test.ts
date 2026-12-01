@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFixtureChunks, startFakeDeepSeek } from './fake-deepseek.ts'
 
 test('fixtures split into complete SSE events of DeepSeek chunks', () => {
-  for (const name of ['text', 'tool-call', 'truncated']) {
+  for (const name of ['text', 'tool-call', 'truncated', 'recorded-tool-call', 'recorded-answer']) {
     const chunks = readFixtureChunks(name)
     assert.ok(chunks.length > 1, name)
     for (const chunk of chunks) {

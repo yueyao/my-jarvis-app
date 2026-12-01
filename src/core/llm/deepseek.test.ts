@@ -111,6 +111,45 @@ test('returns tool calls and sends tools, reasoning and tool results back', asyn
   ])
 })
 
+// Recorded real responses: assert stable outcomes, not every chunk, so re-recording keeps passing.
+test('assembles a recorded real tool call that has no reasoning', async (t) => {
+  const { provider } = await withFake(t, { kind: 'replay', fixture: 'recorded-tool-call' })
+
+  const { events, error } = await collect(provider.stream(question))
+  assert.equal(error, undefined)
+  assert.equal(events.length, 1, 'empty reasoning deltas produce no events')
+  const done = events.at(-1)
+  assert.equal(done?.type, 'done')
+  if (done?.type !== 'done') return
+  assert.equal(done.finishReason, 'tool_calls')
+  assert.equal(done.message.content, '')
+  assert.equal('reasoning' in done.message, false, 'no reasoning to send back')
+  const [call] = done.message.toolCalls ?? []
+  assert.equal(call?.name, 'get_current_time')
+  assert.match(call?.id ?? '', /^call_/)
+  assert.deepEqual(JSON.parse(call?.arguments ?? ''), { timezone: 'Asia/Shanghai' })
+  assert.ok(done.usage && done.usage.cacheHitTokens <= done.usage.promptTokens)
+})
+
+test('assembles a recorded real answer from fine-grained chunks', async (t) => {
+  const { provider } = await withFake(t, { kind: 'replay', fixture: 'recorded-answer' })
+
+  const { events, error } = await collect(provider.stream(question))
+  assert.equal(error, undefined)
+  const done = events.at(-1)
+  assert.equal(done?.type, 'done')
+  if (done?.type !== 'done') return
+  const joined = (type: 'reasoning' | 'text') =>
+    events.flatMap((event) => (event.type === type ? [event.text] : [])).join('')
+  assert.ok(events.every((event) => event.type === 'done' || event.text !== ''))
+  assert.equal(done.finishReason, 'stop')
+  assert.equal(done.message.content, joined('text'))
+  assert.equal(done.message.reasoning, joined('reasoning'))
+  assert.match(done.message.content, /上海/)
+  assert.equal(done.message.toolCalls, undefined)
+  assert.ok(done.usage && done.usage.cacheHitTokens <= done.usage.promptTokens)
+})
+
 test('classifies HTTP error statuses', async (t) => {
   const cases = [
     [400, 'invalid_request'],

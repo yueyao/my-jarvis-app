@@ -24,6 +24,8 @@ if (!apiKey) {
 
 const fixtureDirectory = join(import.meta.dirname, '../../test/fixtures/deepseek')
 const recordings: Promise<string>[] = []
+// Turn 1 calls the tool, turn 2 answers; the replay tests load these names.
+const recordedNames = ['recorded-tool-call', 'recorded-answer']
 
 // Removes response identifiers and timestamps; tool call IDs are kept so replays stay linked.
 function scrub(sse: string): string {
@@ -87,7 +89,8 @@ for (let turn = 1; turn <= 3; turn += 1) {
 
 if (values.record) {
   ;(await Promise.all(recordings)).forEach((sse, index) => {
-    const file = join(fixtureDirectory, `recorded-turn-${index + 1}.sse`)
+    const name = recordedNames[index] ?? `recorded-turn-${index + 1}`
+    const file = join(fixtureDirectory, `${name}.sse`)
     writeFileSync(file, sse)
     console.log(`已写入 ${file}，提交前请人工检查`)
   })
