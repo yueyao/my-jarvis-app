@@ -1,8 +1,10 @@
 import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createConsentRepository } from '../core/storage/consent-repo'
 import { openDatabase } from '../core/storage/db'
 import { createWorkspaceRepository } from '../core/storage/workspace-repo'
+import { registerConsentIpc } from './ipc/consent.ipc'
 import { registerSettingsIpc } from './ipc/settings.ipc'
 import { registerWorkspaceIpc } from './ipc/workspace.ipc'
 import { logStartupError } from './security/log-sanitizer'
@@ -55,6 +57,7 @@ app
       join(app.getPath('userData'), 'secrets', 'deepseek-api-key.bin')
     )
     registerSettingsIpc(ipcMain, () => window, rendererUrl, secrets)
+    registerConsentIpc(ipcMain, () => window, rendererUrl, createConsentRepository(db))
     app.on('activate', () => {
       if (!window) openWindow().catch(reportStartupError)
     })

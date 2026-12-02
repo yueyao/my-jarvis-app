@@ -8,3 +8,9 @@ export const settingsChannels = {
   saveApiKey: 'settings:save-api-key',
   clearApiKey: 'settings:clear-api-key'
 } as const
+
+export const consentChannels = {
+  status: 'consent:status',
+  grant: 'consent:grant',
+  revoke: 'consent:revoke'
+} as const

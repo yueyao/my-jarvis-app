@@ -64,6 +64,31 @@ export const migrations: readonly Migration[] = [
           ),
           PRIMARY KEY (workspace_id, relative_path, location_kind, start_position, end_position)
         ) STRICT;
+  `),
+  // Version 2: per-workspace consent to send data to the model, append-only for audit.
+  (db) =>
+    db.exec(`
+        CREATE TABLE consent_events (
+          id INTEGER PRIMARY KEY,
+          workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+          action TEXT NOT NULL CHECK (action IN ('granted', 'revoked')),
+          disclosure_version INTEGER NOT NULL CHECK (disclosure_version >= 1),
+          created_at TEXT NOT NULL
+        ) STRICT;
+
+        CREATE INDEX consent_events_by_workspace ON consent_events (workspace_id, id);
+
+        CREATE TRIGGER consent_events_no_update
+          BEFORE UPDATE ON consent_events
+        BEGIN
+          SELECT RAISE(ABORT, 'Consent events are append-only');
+        END;
+
+        CREATE TRIGGER consent_events_no_delete
+          BEFORE DELETE ON consent_events
+        BEGIN
+          SELECT RAISE(ABORT, 'Consent events are append-only');
+        END;
   `)
 ]
 
