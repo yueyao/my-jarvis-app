@@ -1,0 +1,84 @@
+# 架构
+
+> 进程如何划分、各层能做什么、代码放在哪里。架构决策的理由见 [ADR](./adr/)，测试结构见[测试策略](./testing.md)。
+
+## 进程与分层
+
+```
+渲染进程 ──IPC──▶ preload ──IPC──▶ 主进程 ──MessagePort──▶ Agent 宿主（utilityProcess，第 3 周）
+ Vue 界面           桥接 API          窗口、对话框、safeStorage      Agent 循环、工具、模型调用
+                                     IPC 来源校验、审批后写入
+                                          │                              │
+                                          └──────── core（业务内核）─────┘
+                                                        │
+                                                 SQLite（WAL）
+```
+
+| 层 | 可以引用 | 职责 |
+| --- | --- | --- |
+| `src/shared/` | shared、zod | 领域类型、IPC 通道名、`JarvisApi` 契约、错误码。不依赖 Node 或 DOM。 |
+| `src/core/` | core、shared、Node、npm 包（electron 除外） | 业务内核：存储与迁移、Agent 运行时、工具、模型 Provider、索引、路径守卫与交付。 |
+| `src/main/` | main、core、shared、任意包 | 应用生命周期、窗口、IPC 处理器、密钥加密、日志脱敏、Agent 宿主管理。 |
+| `src/preload/` | preload、shared、electron 桥接 | 用 `contextBridge` 暴露 `window.jarvisApi`。 |
+| `src/renderer/` | renderer、shared、vue、pinia、zod | 界面。Pinia 只是 `task_events` 的投影，不是事实来源。 |
+
+引用规则由 `scripts/ci/layer-imports.mjs` 在 lint 阶段强制执行。core 不依赖 Electron，因此 Eval CLI 和 Agent 宿主都直接调用同一套内核。Agent 宿主的进程选择见 [ADR-0003](./adr/0003-Agent运行时进程隔离.md)。
+
+## 核心约束
+
+- **事件只追加**：`task_events` 由 SQLite 触发器拒绝修改、删除和跳号；状态变更与事件追加在同一事务中完成。时间线与重启恢复都从事件重建。
+- **表结构只追加迁移**：`core/storage/db.ts` 的 `migrations` 数组按顺序执行，`PRAGMA user_version` 记录版本；不修改已发布的步骤，拒绝打开更新版本写过的数据库。
+- **路径不出工作区**：`core/delivery/path-guard.ts` 基于 realpath 拦截 `../` 越界与软链接逃逸。
+- **批准前不写盘**：工具只产出草稿；审批后由主进程重新校验路径，用临时文件加原子重命名写入。
+- **特权 IPC 校验来源**：每个处理器调用 `main/security/ipc-guard.ts` 的 `requireTrustedWindow`，并在边界校验载荷。
+- **日志只记白名单字段**：生产日志经 `main/security/log-sanitizer.ts` 输出，不含密钥与文档正文。
+
+## 目录
+
+`（占位）` 表示文件已创建但尚未实现，括号内为计划实现的周次。
+
+```
+src/
+├── shared/
+│   ├── ipc-channels.ts        IPC 通道名，唯一来源
+│   ├── ipc-contracts.ts       JarvisApi：渲染进程可调用的操作
+│   ├── domain-types.ts        Workspace、Task、TaskEvent 等领域类型
+│   └── error-codes.ts         标准错误码（占位，W2）
+├── core/
+│   ├── storage/
+│   │   ├── db.ts              打开数据库、WAL、版本化迁移
+│   │   ├── task-repo.ts       任务状态机与事件追加
+│   │   ├── workspace-repo.ts  授权工作区
+│   │   └── index-repo.ts      FTS5 索引读写（占位，W5）
+│   ├── llm/
+│   │   ├── provider.ts        Provider 接口（占位，W2）
+│   │   ├── deepseek.ts        SSE 流式、取消、错误分类（占位，W2）
+│   │   └── mock-provider.ts   脚本化模拟模型，测试设施 T3（占位，W3）
+│   ├── agent/
+│   │   ├── runtime.ts         Agent 循环与护栏（占位，W3）
+│   │   ├── templates.ts       周报与会议跟进模板（占位，W4）
+│   │   └── verifier.ts        引用反查校验（占位，W5）
+│   ├── tools/                 registry 与四类工具：list-files、search-docs、read-chunk、propose-draft（占位，W3）
+│   ├── indexer/               分词、MD/TXT/PDF 提取、增量同步（占位，W5）
+│   └── delivery/
+│       ├── path-guard.ts      工作区路径守卫
+│       └── writer.ts          原子写入与幂等交付（占位，W6）
+├── main/
+│   ├── index.ts               生命周期与窗口
+│   ├── ipc/                   workspace（已实现）、task、approval、settings 处理器
+│   ├── security/              ipc-guard、log-sanitizer（已实现）、secret-store（占位，W2）
+│   ├── workers/               索引 Worker（占位，W5）
+│   └── desktop/               托盘与快捷键（占位，W11 可选）
+├── preload/index.ts           contextBridge 桥接
+└── renderer/
+    ├── api/                   window.jarvisApi 包装
+    ├── composables/           可在 Node 下测试的界面状态逻辑
+    ├── stores/                Pinia，task_events 的投影（占位，W4）
+    ├── components/            时间线、引用抽屉、审批、隐私告知（占位，W2–W6）
+    └── views/                 页面
+
+eval/                          评测用例与 Eval CLI，见 eval/README.md
+scripts/ci/                    测试运行器、覆盖率、分层规则、AI 补丁检查、打包冒烟测试
+test/support/                  测试专用辅助代码，不进入应用构建（第 2 周起）
+docs/                          路线图、测试策略、架构、ADR、Devlog
+```
