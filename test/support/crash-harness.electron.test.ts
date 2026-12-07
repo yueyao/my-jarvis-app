@@ -4,11 +4,15 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { createHostSession } from '../../src/core/agent/host-session.ts'
+import { createMockProvider } from '../../src/core/llm/mock-provider.ts'
 import { openDatabase } from '../../src/core/storage/db.ts'
 import { createTaskRepository } from '../../src/core/storage/task-repo.ts'
+import type { HostMessage } from '../../src/shared/host-protocol.ts'
+import { createWorkspaceFixture } from './workspace-fixture.ts'
 
 // T6 base version: kill a host that is running the real core runtime after a chosen
-// event, then reopen the same database and check what survived.
+// event, then reopen the same database with a normal host and check what survived.
 const crashHost = new URL('./crash-host.ts', import.meta.url).pathname
 
 function runCrashHost(filename: string, crashAt: number) {
@@ -46,4 +50,49 @@ test('a host killed mid-run leaves committed events intact and the task RUNNING'
       [5, 'tool_result']
     ]
   )
+})
+
+test('a normal host can run a new task on the database a crashed host left behind', async (context) => {
+  const directory = mkdtempSync(join(tmpdir(), 'jarvis-crash-'))
+  context.after(() => rmSync(directory, { recursive: true, force: true }))
+  const filename = join(directory, 'jarvis.sqlite')
+  assert.equal(runCrashHost(filename, 4).status, 17)
+
+  const fixture = createWorkspaceFixture('01-orchard-weekly')
+  context.after(() => fixture.remove())
+  const db = openDatabase(filename)
+  context.after(() => db.close())
+  const tasks = createTaskRepository(db)
+  const workspaceId = db
+    .prepare<[string, string, string], { id: string }>(
+      'INSERT INTO workspaces (id, path, created_at) VALUES (?, ?, ?) RETURNING id'
+    )
+    .get('fixture-workspace', fixture.path, new Date().toISOString())?.id
+  assert.ok(workspaceId)
+  const task = tasks.create(workspaceId)
+  const messages: HostMessage[] = []
+  const session = createHostSession({
+    tasks,
+    emit: (message) => messages.push(message),
+    provider: () =>
+      createMockProvider({
+        steps: [{ kind: 'tool_call', name: 'propose_draft', args: { report: 'Done', actions: [] } }]
+      })
+  })
+
+  await session.handle({
+    v: 1,
+    type: 'start',
+    taskId: task.id,
+    workspace: fixture.path,
+    request: 'Summarize Orchard.',
+    apiKey: 'sk-synthetic'
+  })
+
+  assert.deepEqual(messages.at(-1), {
+    v: 1,
+    type: 'finished',
+    taskId: task.id,
+    outcome: 'awaiting_approval'
+  })
 })
