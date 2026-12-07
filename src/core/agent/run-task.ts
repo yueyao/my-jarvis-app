@@ -19,20 +19,13 @@ export interface RunTaskOptions {
   userMessage: string
   limits?: Partial<RuntimeLimits>
   signal?: AbortSignal
-  /** Test hook (T6): throw after this many events so the host can simulate a crash. */
-  crashAfterEvents?: number
+  /** Called after each event commits, with its sequence; the host forwards it to main. */
+  onEventAppended?(sequence: number): void
 }
 
 export interface RunTaskResult {
   kind: RunKind
   events: number
-}
-
-export class CrashInjected extends Error {
-  constructor() {
-    super('Crash injected by the test harness')
-    this.name = 'CrashInjected'
-  }
 }
 
 /**
@@ -47,11 +40,9 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
   let step = 0
 
   const append = (type: AgentEventType, payload: unknown) => {
-    if (options.crashAfterEvents !== undefined && appended >= options.crashAfterEvents) {
-      throw new CrashInjected()
-    }
-    tasks.appendEvent(taskId, type, parseAgentEvent(type, payload))
+    const sequence = tasks.appendEvent(taskId, type, parseAgentEvent(type, payload))
     appended += 1
+    options.onEventAppended?.(sequence)
   }
 
   const registry = createToolRegistry({
@@ -95,9 +86,7 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
         )
     })
   } catch (error) {
-    // A crash injection must leave the task RUNNING, exactly like a real process death.
-    if (error instanceof CrashInjected) throw error
-    tasks.transition(taskId, 'FAILED')
+    markFailed(tasks, taskId)
     throw error
   }
 
@@ -133,4 +122,14 @@ function guardOf(code: string): GuardReason {
   return (guardReasons as readonly string[]).includes(code)
     ? (code as GuardReason)
     : 'provider_error'
+}
+
+// Best effort: if the database is what failed, the original error is the one to report,
+// and the task stays RUNNING for restart recovery like any other host crash.
+function markFailed(tasks: RunTaskOptions['tasks'], taskId: string): void {
+  try {
+    tasks.transition(taskId, 'FAILED')
+  } catch {
+    // Keep the original error.
+  }
 }

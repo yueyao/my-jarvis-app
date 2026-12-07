@@ -167,11 +167,14 @@ function pushAssistantMessage(
   })
 }
 
+// Only model failures are an outcome of the run. Anything else, such as an event that
+// could not be written, means the host itself is broken and must not be reported as a
+// provider error or followed by more writes.
 function translateError(error: unknown): RunKind {
-  if (error instanceof ProviderError) {
-    return error.code === 'cancelled' ? { kind: 'cancelled' } : failed('provider_error', error.code)
+  if (!(error instanceof ProviderError)) {
+    throw error instanceof Error ? error : new Error('Agent run failed', { cause: error })
   }
-  return failed('provider_error', 'The model turn failed')
+  return error.code === 'cancelled' ? { kind: 'cancelled' } : failed('provider_error', error.code)
 }
 
 function failed(code: string, detail: string): RunKind {

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { runTask, CrashInjected } from '../agent/run-task.ts'
+import { runTask } from '../agent/run-task.ts'
 import { createMockProvider } from '../llm/mock-provider.ts'
 import { openDatabase } from './db.ts'
 import { createTaskRepository } from './task-repo.ts'
@@ -83,7 +83,31 @@ test('records a guard failure and moves the task to FAILED', async (context) => 
   createEventSnapshot(testFile, 'max-steps').compare(tasks.listEvents(taskId))
 })
 
-test('leaves the task RUNNING when the host dies mid-run, so it can be recovered', async (context) => {
+test('reports each committed event sequence to the host', async (context) => {
+  const fixture = createWorkspaceFixture('01-orchard-weekly')
+  context.after(() => fixture.remove())
+  const { tasks, taskId } = withDatabase(context, fixture.path)
+  const provider = createMockProvider({
+    steps: [{ kind: 'tool_call', name: 'propose_draft', args: { report: 'Done', actions: [] } }]
+  })
+  const sequences: number[] = []
+
+  await runTask({
+    tasks,
+    provider,
+    workspace: fixture.path,
+    taskId,
+    systemPrompt: 'Draft a cited weekly report.',
+    userMessage: 'Summarize Orchard.',
+    onEventAppended: (sequence) => sequences.push(sequence)
+  })
+
+  // 1-2 are task_created and RUNNING; the runtime's own events start at 3.
+  assert.deepEqual(sequences, [3, 4, 5, 6])
+  assert.equal(tasks.listEvents(taskId).at(-1)?.sequence, 7)
+})
+
+test('fails the task and rethrows when an event cannot be recorded', async (context) => {
   const fixture = createWorkspaceFixture('01-orchard-weekly')
   context.after(() => fixture.remove())
   const { tasks, taskId } = withDatabase(context, fixture.path)
@@ -91,6 +115,7 @@ test('leaves the task RUNNING when the host dies mid-run, so it can be recovered
     steps: [{ kind: 'tool_call', name: 'list_files', args: {} }],
     onExhausted: 'repeat-last'
   })
+  const broken = new Error('synthetic write failure')
 
   await assert.rejects(
     runTask({
@@ -100,19 +125,18 @@ test('leaves the task RUNNING when the host dies mid-run, so it can be recovered
       taskId,
       systemPrompt: 'Draft a cited weekly report.',
       userMessage: 'Summarize Orchard.',
-      crashAfterEvents: 3
+      // Throws inside the tool-call callback, which runs within the loop's try block.
+      onEventAppended: (sequence) => {
+        if (sequence === 4) throw broken
+      }
     }),
-    CrashInjected
+    broken
   )
 
-  assert.equal(tasks.get(taskId)?.status, 'RUNNING')
-  // Three events appended, then the injection throws before the fourth (tool_result).
-  const types = tasks.listEvents(taskId).map((event) => event.type)
-  assert.deepEqual(types, [
-    'task_created',
-    'task_status_changed',
-    'step_started',
-    'tool_called',
-    'tool_result'
-  ])
+  assert.equal(tasks.get(taskId)?.status, 'FAILED')
+  // No guard_triggered: a broken host is not reported as a run outcome.
+  assert.deepEqual(
+    tasks.listEvents(taskId).map((event) => event.type),
+    ['task_created', 'task_status_changed', 'step_started', 'tool_called', 'task_status_changed']
+  )
 })

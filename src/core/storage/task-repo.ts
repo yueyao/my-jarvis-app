@@ -56,9 +56,20 @@ export function createTaskRepository(db: Database.Database) {
     return task
   })
 
+  const appendReturning = db.prepare<
+    [string, string, string, string, string],
+    { sequence: number }
+  >(`
+    INSERT INTO task_events (task_id, sequence, type, payload, created_at)
+    SELECT ?, COALESCE(MAX(sequence), 0) + 1, ?, ?, ? FROM task_events WHERE task_id = ?
+    RETURNING sequence
+  `)
+
   const appendEvent = db.transaction((id: string, type: string, payload: unknown) => {
     if (!find.get(id)) throw new Error(`Unknown task: ${id}`)
-    append.run(id, type, JSON.stringify(payload), new Date().toISOString(), id)
+    const row = appendReturning.get(id, type, JSON.stringify(payload), new Date().toISOString(), id)
+    if (!row) throw new Error('SQLite did not return the appended event')
+    return row.sequence
   })
 
   return {
@@ -69,8 +80,8 @@ export function createTaskRepository(db: Database.Database) {
         ...event,
         payload: JSON.parse(event.payload) as unknown
       })),
-    /** Appends an event without changing status; used by the Agent runtime. */
-    appendEvent: (id: string, type: string, payload: unknown) =>
+    /** Appends an event without changing status and returns its sequence. */
+    appendEvent: (id: string, type: string, payload: unknown): number =>
       appendEvent.immediate(id, type, payload),
     transition: (id: string, status: TaskStatus) => transition.immediate(id, status)
   }
