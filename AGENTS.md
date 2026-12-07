@@ -4,7 +4,7 @@ Read [CONSTRAINTS.md](./CONSTRAINTS.md) before editing. Run `npm run check` befo
 
 ## Project Structure & Module Organization
 
-My Jarvis is a macOS desktop app built with Electron, Vue 3, and TypeScript. `src/main/` owns the desktop lifecycle, IPC handlers, and privileged operations. `src/preload/` exposes the renderer API, and `src/shared/` defines IPC channels and contracts. Vue views, components, and renderer assets belong in `src/renderer/`. Storage, indexing, agent logic, and delivery live in `src/core/`. Unit tests sit beside their modules. Synthetic evaluation workspaces and scoring guidance live under `eval/`. Consult `docs/roadmap.md` for milestone scope and `docs/README.md` for Devlog and ADR conventions.
+My Jarvis is a macOS desktop app built with Electron, Vue 3, and TypeScript. `src/main/` owns the desktop lifecycle, IPC handlers, and privileged operations. `src/preload/` exposes the renderer API, and `src/shared/` defines IPC channels and contracts. Vue views, components, and renderer assets belong in `src/renderer/`. Storage, indexing, agent logic, and delivery live in `src/core/`. Unit tests sit beside their modules. Synthetic evaluation workspaces and scoring guidance live under `eval/`. Consult `docs/architecture.md` for layers and directory layout, `docs/roadmap.md` for milestone scope and `docs/README.md` for Devlog and ADR conventions.
 
 ## Build, Test, and Development Commands
 

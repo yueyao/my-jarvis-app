@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to AI coding assistants working with code in this repository.
 
 My Jarvis is a macOS desktop Personal Agent (Electron + Vue 3 + TypeScript). It reads a user-authorized local workspace, has an LLM (DeepSeek, BYOK) draft a cited report and action list, and writes `报告.md` / `行动清单.csv` only after the user approves. Docs, UI strings and commit-adjacent docs are in Chinese.
 
-Read `AGENTS.md` (style, naming, PR conventions) and `CONSTRAINTS.md` (quality gates, enforced in CI) before editing. Both are authoritative; this file summarizes what isn't obvious from them.
+Read `AGENTS.md` (style, naming, PR conventions) and `CONSTRAINTS.md` (quality gates, enforced in CI) before editing; `docs/architecture.md` describes layers and layout. Both are authoritative; this file summarizes what isn't obvious from them.
 
 ## Commands
 
@@ -59,7 +59,7 @@ Key invariants:
 
 ## Current state
 
-The project follows a 15-week learning roadmap (`docs/roadmap.md`): weeks 1–12 build a solid task agent, weeks 13–15 add memory, scheduling, Skills and MCP; signing/notarization and public distribution are out of scope. Week 1 is done. Implemented: workspace selection/persistence, SQLite schema with versioned migrations, task repo + state machine, path guard, log sanitizer, eval fixtures (`eval/fixtures/cases.json`, 20 cases). Most other files under `src/core/{agent,llm,tools,indexer,delivery/writer}`, `src/main/{ipc,desktop,workers}` and renderer components are 2-line placeholders. `arch.txt` is the target layout and describes each placeholder's intended responsibility. `.pa/` holds ignored planning notes.
+The project follows a 15-week learning roadmap (`docs/roadmap.md`): weeks 1–12 build a solid task agent, weeks 13–15 add memory, scheduling, Skills and MCP; signing/notarization and public distribution are out of scope. Weeks 1–2 are done. Implemented: workspace selection/persistence, SQLite schema with versioned migrations, task repo + state machine, path guard, log sanitizer, eval fixtures (`eval/fixtures/cases.json`, 20 cases); the DeepSeek provider (SSE streaming, cancellation, 9 error codes), `safeStorage` API-key encryption, and per-workspace send consent. Test infrastructure T1 (network guard), T2 (fake DeepSeek) and T7 (schema fixtures) are in place; 85 tests pass. Most other files under `src/core/{agent,tools,indexer,delivery/writer}`, `src/core/llm/mock-provider.ts`, `src/main/{ipc,desktop,workers}` and renderer components are 2-line placeholders. `docs/architecture.md` has the directory map, marking each placeholder with the week it is planned for. `.pa/` holds ignored planning notes.
 
 ## Gate rules that commonly bite
 
