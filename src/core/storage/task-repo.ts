@@ -56,6 +56,11 @@ export function createTaskRepository(db: Database.Database) {
     return task
   })
 
+  const appendEvent = db.transaction((id: string, type: string, payload: unknown) => {
+    if (!find.get(id)) throw new Error(`Unknown task: ${id}`)
+    append.run(id, type, JSON.stringify(payload), new Date().toISOString(), id)
+  })
+
   return {
     create: (workspaceId: string) => create.immediate(workspaceId),
     get: (id: string) => find.get(id),
@@ -64,6 +69,9 @@ export function createTaskRepository(db: Database.Database) {
         ...event,
         payload: JSON.parse(event.payload) as unknown
       })),
+    /** Appends an event without changing status; used by the Agent runtime. */
+    appendEvent: (id: string, type: string, payload: unknown) =>
+      appendEvent.immediate(id, type, payload),
     transition: (id: string, status: TaskStatus) => transition.immediate(id, status)
   }
 }

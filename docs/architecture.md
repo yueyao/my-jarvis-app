@@ -53,12 +53,13 @@ src/
 │   ├── llm/
 │   │   ├── provider.ts        Provider 接口（占位，W2）
 │   │   ├── deepseek.ts        SSE 流式、取消、错误分类（占位，W2）
-│   │   └── mock-provider.ts   脚本化模拟模型，测试设施 T3（占位，W3）
+│   │   └── mock-provider.ts   脚本化模拟模型，测试设施 T3
 │   ├── agent/
-│   │   ├── runtime.ts         Agent 循环与护栏（占位，W3）
+│   │   ├── runtime.ts         Agent 循环与护栏（步数、单步超时、token 预算）
+│   │   ├── run-task.ts        把一次运行写成 task_events 并推进任务状态
 │   │   ├── templates.ts       周报与会议跟进模板（占位，W4）
 │   │   └── verifier.ts        引用反查校验（占位，W5）
-│   ├── tools/                 registry 与四类工具：list-files、search-docs、read-chunk、propose-draft（占位，W3）
+│   ├── tools/                 契约（contracts.ts）、registry 与四类工具：list-files、search-docs、read-chunk、propose-draft
 │   ├── indexer/               分词、MD/TXT/PDF 提取、增量同步（占位，W5）
 │   └── delivery/
 │       ├── path-guard.ts      工作区路径守卫

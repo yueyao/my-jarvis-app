@@ -1,0 +1,186 @@
+[
+  {
+    "taskId": "<id-1>",
+    "sequence": 1,
+    "type": "task_created",
+    "payload": {
+      "status": "PENDING"
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 2,
+    "type": "task_status_changed",
+    "payload": {
+      "previousStatus": "PENDING",
+      "status": "RUNNING"
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 3,
+    "type": "step_started",
+    "payload": {
+      "step": 1
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 4,
+    "type": "tool_called",
+    "payload": {
+      "step": 1,
+      "callId": "call_1",
+      "name": "search_docs",
+      "args": {
+        "query": "duplicate filenames"
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 5,
+    "type": "tool_result",
+    "payload": {
+      "step": 1,
+      "callId": "call_1",
+      "name": "search_docs",
+      "ok": true,
+      "result": {
+        "matches": [
+          {
+            "path": "notes.md",
+            "line": 3,
+            "text": "Mira will test duplicate filenames by 2026-12-01."
+          }
+        ],
+        "unsupported": [],
+        "truncated": false
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 6,
+    "type": "step_started",
+    "payload": {
+      "step": 2
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 7,
+    "type": "tool_called",
+    "payload": {
+      "step": 2,
+      "callId": "call_2",
+      "name": "read_chunk",
+      "args": {
+        "path": "notes.md",
+        "start": 2,
+        "end": 3
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 8,
+    "type": "tool_result",
+    "payload": {
+      "step": 2,
+      "callId": "call_2",
+      "name": "read_chunk",
+      "ok": true,
+      "result": {
+        "supported": true,
+        "path": "notes.md",
+        "start": 2,
+        "end": 3,
+        "text": "Offline import processed all 48 sample records.\nMira will test duplicate filenames by 2026-12-01.",
+        "truncated": false
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 9,
+    "type": "step_started",
+    "payload": {
+      "step": 3
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 10,
+    "type": "tool_called",
+    "payload": {
+      "step": 3,
+      "callId": "call_3",
+      "name": "propose_draft",
+      "args": {
+        "report": "Result: offline import processed 48 records.",
+        "actions": [
+          {
+            "task": "Test duplicate filenames",
+            "owner": "Mira",
+            "due": "2026-12-01"
+          }
+        ]
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 11,
+    "type": "tool_result",
+    "payload": {
+      "step": 3,
+      "callId": "call_3",
+      "name": "propose_draft",
+      "ok": true,
+      "result": {
+        "accepted": true,
+        "reportCharacters": 44,
+        "actionCount": 1
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 12,
+    "type": "draft_proposed",
+    "payload": {
+      "step": 3,
+      "report": "Result: offline import processed 48 records.",
+      "actions": [
+        {
+          "task": "Test duplicate filenames",
+          "owner": "Mira",
+          "due": "2026-12-01"
+        }
+      ]
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 13,
+    "type": "task_status_changed",
+    "payload": {
+      "previousStatus": "RUNNING",
+      "status": "AWAITING_APPROVAL"
+    },
+    "createdAt": "<time>"
+  }
+]
