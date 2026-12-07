@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>周报 EMMM｜标题</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1d1d1f;
+        --muted: #6b6b70;
+        --line: #e3e3e8;
+        --accent: #0b5cad;
+        --ok: #1a7f37;
+        --warn: #9a6700;
+        --bad: #b42318;
+        --code-bg: #f5f5f7;
+        --card: #fafafc;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111113;
+          --fg: #ececf1;
+          --muted: #9a9aa2;
+          --line: #2b2b31;
+          --accent: #6cb0ff;
+          --ok: #4ac26b;
+          --warn: #d4a72c;
+          --bad: #ff7b72;
+          --code-bg: #1b1b20;
+          --card: #17171b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 40px 20px 80px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.75 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Hiragino Sans GB',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.3;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 44px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 17px;
+        margin: 26px 0 8px;
+      }
+      p,
+      li {
+        margin: 8px 0;
+      }
+      .subtitle {
+        color: var(--muted);
+        margin: 0 0 24px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 14px 0;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        background: var(--card);
+        font-weight: 600;
+      }
+      code {
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 13.5px;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .card .k {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card .v {
+        font-size: 24px;
+        font-weight: 650;
+        margin-top: 2px;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      blockquote {
+        margin: 14px 0;
+        padding: 10px 16px;
+        border-left: 3px solid var(--accent);
+        background: var(--card);
+        color: var(--muted);
+      }
+      .file-list {
+        font-size: 14px;
+      }
+      .file-list li {
+        margin: 4px 0;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        margin-left: 6px;
+      }
+      footer {
+        margin-top: 56px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>周报 EMMM｜标题</h1>
+      <p class="subtitle">第 N 周 · 日期范围 · 版本</p>
+
+      <div class="cards">
+        <div class="card"><div class="k">本周提交</div><div class="v">—</div></div>
+        <div class="card"><div class="k">测试</div><div class="v">—</div></div>
+        <div class="card"><div class="k">改动行覆盖率</div><div class="v">—</div></div>
+        <div class="card"><div class="k">路线图完成度</div><div class="v">N / 15</div></div>
+      </div>
+
+      <h2>1. 本周结论</h2>
+      <p>用 3–5 句话说清本周把项目推进到了哪里、哪些验收通过、哪些还欠着。</p>
+
+      <h2>2. 交付清单</h2>
+      <table>
+        <thead><tr><th>类别</th><th>内容</th><th>验证</th></tr></thead>
+        <tbody>
+          <tr><td>功能</td><td></td><td></td></tr>
+          <tr><td>测试设施</td><td></td><td></td></tr>
+          <tr><td>文档</td><td></td><td></td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. 代码变更</h2>
+      <p>按模块列出新增与修改的文件，说明职责。</p>
+      <pre><code>git diff --stat &lt;base&gt;..&lt;head&gt;</code></pre>
+
+      <h2>4. 测试与质量门禁</h2>
+      <table>
+        <thead><tr><th>检查</th><th>命令</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td>测试</td><td><code>npm test</code></td><td></td></tr>
+          <tr><td>类型</td><td><code>npm run typecheck</code></td><td></td></tr>
+          <tr><td>Lint</td><td><code>npm run lint</code></td><td></td></tr>
+          <tr><td>格式</td><td><code>npm run format:check</code></td><td></td></tr>
+          <tr><td>改动行覆盖率</td><td><code>npm run check:coverage -- &lt;base&gt;</code></td><td></td></tr>
+        </tbody>
+      </table>
+
+      <h2>5. 验收对照</h2>
+      <table>
+        <thead><tr><th>路线图验收项</th><th>复现方式</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+
+      <h2>6. 决策与遗留</h2>
+      <h3>本周决策</h3>
+      <ul>
+        <li></li>
+      </ul>
+      <h3>遗留问题</h3>
+      <ul>
+        <li></li>
+      </ul>
+
+      <h2>7. 下周计划</h2>
+      <ul>
+        <li></li>
+      </ul>
+
+      <h2>8. AI 协作记录</h2>
+      <ul>
+        <li><strong>AI 承担：</strong></li>
+        <li><strong>人工审查：</strong></li>
+        <li><strong>修正与踩坑：</strong></li>
+      </ul>
+
+      <footer>
+        由 <code>docs/reports/</code> 规范产出。数据来自 git 历史与本机实际运行的门禁命令。
+      </footer>
+    </main>
+  </body>
+</html>

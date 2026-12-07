@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>周报 0002｜模型接入、流式与密钥</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1d1d1f;
+        --muted: #6b6b70;
+        --line: #e3e3e8;
+        --accent: #0b5cad;
+        --ok: #1a7f37;
+        --warn: #9a6700;
+        --bad: #b42318;
+        --code-bg: #f5f5f7;
+        --card: #fafafc;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111113;
+          --fg: #ececf1;
+          --muted: #9a9aa2;
+          --line: #2b2b31;
+          --accent: #6cb0ff;
+          --ok: #4ac26b;
+          --warn: #d4a72c;
+          --bad: #ff7b72;
+          --code-bg: #1b1b20;
+          --card: #17171b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 40px 20px 80px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.75 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Hiragino Sans GB',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.3;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 44px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 17px;
+        margin: 26px 0 8px;
+      }
+      p,
+      li {
+        margin: 8px 0;
+      }
+      .subtitle {
+        color: var(--muted);
+        margin: 0 0 24px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 14px 0;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        background: var(--card);
+        font-weight: 600;
+      }
+      code {
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 13.5px;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .card .k {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card .v {
+        font-size: 24px;
+        font-weight: 650;
+        margin-top: 2px;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      blockquote {
+        margin: 14px 0;
+        padding: 10px 16px;
+        border-left: 3px solid var(--accent);
+        background: var(--card);
+        color: var(--muted);
+      }
+      .file-list {
+        font-size: 14px;
+      }
+      .file-list li {
+        margin: 4px 0;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        margin-left: 6px;
+      }
+      footer {
+        margin-top: 56px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>周报 0002｜模型接入、流式与密钥</h1>
+      <p class="subtitle">第 2 周 / 15 · 2026-12-01 至 2026-12-02 · v0.0.1</p>
+
+      <div class="cards">
+        <div class="card"><div class="k">本周提交</div><div class="v">7 + 5 合并</div></div>
+        <div class="card"><div class="k">测试</div><div class="v">20 → 85</div></div>
+        <div class="card"><div class="k">改动行覆盖率</div><div class="v ok">99.6%</div></div>
+        <div class="card"><div class="k">路线图完成度</div><div class="v">2 / 15</div></div>
+      </div>
+
+      <h2>1. 本周结论</h2>
+      <p>
+        第 2 周把「应用会不会调用模型」变成了「应用能不能安全、可预期地调用模型」。三块工作全部落地并通过验收：
+        一个带 SSE 流式、取消和错误分类的 DeepSeek Provider；一套只允许回环地址的测试网络护栏与本机模拟 DeepSeek 服务；
+        以及用系统钥匙串加密的 API Key 存储，加上按工作区记录的首次发送授权。
+      </p>
+      <p>
+        测试从 20 个增加到 85 个，全部通过；改动行覆盖率为 266/267（99.6%），远高于 80% 的门槛。
+        唯一未覆盖的一行是 <code>src/shared/error-codes.ts</code> 中一个仅作类型用途的分支，不影响实际行为。
+        本周没有完成的是文档收尾——ADR-0002 的验收项仍标着未执行，Devlog 0002 未写。这两项在本报告之后补上。
+      </p>
+
+      <h2>2. 交付清单</h2>
+      <table>
+        <thead>
+          <tr><th>类别</th><th>内容</th><th>验证</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Provider 与流式</td>
+            <td>
+              <code>Provider</code> 接口、DeepSeek 实现、SSE 解码器、流式装配器。支持思考链、并行工具调用、用量统计、空闲超时看门狗与中途取消。
+            </td>
+            <td><code>src/core/llm/deepseek.test.ts</code>（12 个）、<code>deepseek-stream.test.ts</code>（6 个）、<code>sse.test.ts</code>（5 个）</td>
+          </tr>
+          <tr>
+            <td>错误分类</td>
+            <td>9 个稳定错误码：授权、余额、限流、非法请求、服务端、网络、超时、取消、响应格式错误。错误码不含服务端原文，可安全写日志与传给界面。</td>
+            <td>HTTP 状态码映射测试覆盖 401/402/403/408/429/5xx 与断连、截断、静默超时</td>
+          </tr>
+          <tr>
+            <td>密钥存储</td>
+            <td>
+              <code>createSecretStore</code> 把 Key 用 <code>safeStorage</code> 加密后落盘，目录权限 <code>0700</code>、文件 <code>0600</code>，写入用临时文件加重命名，明文从不落盘。
+            </td>
+            <td><code>src/main/security/secret-store.test.ts</code>（7 个），含密文扫描与权限断言</td>
+          </tr>
+          <tr>
+            <td>首次发送授权</td>
+            <td>
+              第 2 个迁移新增 <code>consent_events</code> 追加式审计表（触发器禁止改删）。界面列出将发送的 4 类字段与不发送的 2 类内容，
+              按工作区记录授权，并带披露版本号，内容变更后要求重新确认。
+            </td>
+            <td><code>consent-repo.electron.test.ts</code>（5 个）、<code>consent.ipc.electron.test.ts</code>（4 个）、<code>use-consent.test.ts</code>（5 个）</td>
+          </tr>
+          <tr>
+            <td>测试基础设施 T1</td>
+            <td>
+              在两类测试进程中预加载网络护栏：拦截 <code>fetch</code> 与 <code>net.Socket#connect</code>，非回环目标直接失败，
+              退出码在进程结束时兜底置 1。
+            </td>
+            <td><code>test/support/network-guard.test.ts</code>（5 个），真实发起本地与外部连接验证</td>
+          </tr>
+          <tr>
+            <td>测试基础设施 T2</td>
+            <td>
+              回环随机端口上的本机 DeepSeek 模拟服务，支持回放录制 SSE、返回错误状态、发若干块后静默、发若干块后断连四种场景；
+              附带录制脚本 <code>npm run record:deepseek</code>，录制时清洗请求 ID 与时间戳。
+            </td>
+            <td><code>test/support/fake-deepseek.test.ts</code>（5 个）、6 份夹具、2 份真实录制</td>
+          </tr>
+          <tr>
+            <td>测试基础设施 T7</td>
+            <td>
+              保存 <code>schema-v1.sql</code> 作为历史版本快照，由每个历史版本建库迁移到最新版本并断言数据完整。
+            </td>
+            <td><code>migration-fixtures.electron.test.ts</code>（3 个）</td>
+          </tr>
+          <tr>
+            <td>开发工具</td>
+            <td>TypeScript CLI 先于应用调通真实 DeepSeek 的一次工具调用往返，支持 <code>--record</code> 生成回放夹具；配置从本机 <code>.env</code> 读取。</td>
+            <td><code>scripts/dev/deepseek-cli.ts</code>，产出的两份录制已作为回放测试输入</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>3. 代码变更</h2>
+      <p>本周围绕 7 个提交（含 1 个依赖升级），35 个新文件、17 个修改文件，<code>src/</code> 从 946 行增至 3087 行。</p>
+
+      <h3>新增：模型层</h3>
+      <ul class="file-list">
+        <li><code>src/core/llm/provider.ts</code> — Provider 契约：消息、工具定义、流事件、<code>ProviderError</code></li>
+        <li><code>src/core/llm/sse.ts</code> — SSE 行解析，处理多行 data、注释与空事件</li>
+        <li><code>src/core/llm/deepseek-stream.ts</code> — 把分块 delta 合并成完整消息，处理并行工具调用</li>
+        <li><code>src/core/llm/deepseek.ts</code> — 请求构造、空闲超时看门狗、错误分类、取消</li>
+      </ul>
+
+      <h3>新增：存储与安全</h3>
+      <ul class="file-list">
+        <li><code>src/core/storage/consent-repo.ts</code> — 授权状态的读写与追加事件</li>
+        <li><code>src/main/security/secret-store.ts</code> — 注入式 <code>Cipher</code>，可脱离 Electron 在 Node 下测试</li>
+        <li><code>src/main/ipc/consent.ipc.ts</code>、<code>settings.ipc.ts</code> — 特权 IPC，全部经 <code>requireTrustedWindow</code> 与 Zod 边界校验</li>
+      </ul>
+
+      <h3>新增：界面</h3>
+      <ul class="file-list">
+        <li><code>src/renderer/components/PrivacyModal.vue</code> — 首次发送告知弹窗</li>
+        <li><code>src/renderer/components/ApiKeySettings.vue</code> — Key 配置与状态</li>
+        <li><code>src/renderer/composables/use-consent.ts</code>、<code>use-api-key.ts</code> — 界面状态，可在 Node 下测试</li>
+      </ul>
+
+      <h3>修改</h3>
+      <ul class="file-list">
+        <li><code>src/core/storage/db.ts</code> — 追加迁移 2，新增 <code>consent_events</code> 与两条禁止改删的触发器</li>
+        <li><code>src/shared/error-codes.ts</code> — 错误码从占位扩充为 9 个稳定码</li>
+        <li><code>scripts/ci/run-tests.mjs</code> — 两种运行时都经 <code>--import</code> 预加载网络护栏</li>
+        <li><code>tsconfig.json</code> — 把 <code>test/</code> 纳入类型与 lint 范围</li>
+      </ul>
+      <pre><code>git diff --stat 985c63c..9277a80
+ 52 files changed, 2705 insertions(+), 26 deletions(-)</code></pre>
+
+      <h2>4. 测试与质量门禁</h2>
+      <table>
+        <thead>
+          <tr><th>检查</th><th>命令</th><th>结果</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>测试</td><td><code>npm test</code></td><td><span class="ok">85 / 85 通过</span>（Node 66 + Electron 19，约 0.6 秒）</td></tr>
+          <tr><td>类型</td><td><code>npm run typecheck</code></td><td><span class="ok">通过</span>（vue-tsc + shared 配置）</td></tr>
+          <tr><td>Lint</td><td><code>npm run lint</code></td><td><span class="ok">通过</span>，零警告</td></tr>
+          <tr><td>格式</td><td><code>npm run format:check</code></td><td><span class="ok">通过</span></td></tr>
+          <tr><td>改动行覆盖率</td><td><code>npm run check:coverage -- 985c63c</code></td><td><span class="ok">266/267（99.6%）</span>，门槛 80%</td></tr>
+          <tr><td>桌面验收（CI）</td><td>PR #8、#9 的 <code>verify-pr</code></td><td><span class="ok">成功</span>，打包应用启动与工作区重启恢复通过</td></tr>
+        </tbody>
+      </table>
+
+      <h3>各层测试分布</h3>
+      <table>
+        <thead>
+          <tr><th>层</th><th>文件</th><th>数量</th><th>覆盖内容</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>L1 纯函数</td><td><code>sse.test.ts</code></td><td>5</td><td>SSE 解析边界</td></tr>
+          <tr><td>L1 投影</td><td><code>use-consent</code>、<code>use-api-key</code>、<code>use-workspaces</code></td><td>14</td><td>界面状态机</td></tr>
+          <tr><td>L3 Provider 契约</td><td><code>deepseek.test.ts</code>、<code>deepseek-stream.test.ts</code></td><td>18</td><td>错误状态、取消、断连、超时、真实录制回放</td></tr>
+          <tr><td>L2 存储</td><td><code>consent-repo</code>、<code>db</code>、<code>migration-fixtures</code>、<code>task-repo</code></td><td>15</td><td>迁移、追加式审计、回滚</td></tr>
+          <tr><td>安全 / IPC</td><td><code>consent.ipc</code>、<code>settings.ipc</code>、<code>secret-store</code>、<code>ipc-guard</code>、<code>log-sanitizer</code>、<code>path-guard</code></td><td>20</td><td>不可信来源、非法载荷、密文与权限</td></tr>
+          <tr><td>测试基础设施自测</td><td><code>network-guard</code>、<code>fake-deepseek</code></td><td>10</td><td>护栏本身有效，模拟服务行为正确</td></tr>
+          <tr><td>评测夹具</td><td><code>eval/fixtures.test.ts</code></td><td>3</td><td>20 个用例的结构与引用位置</td></tr>
+        </tbody>
+      </table>
+
+      <h2>5. 验收对照</h2>
+      <table>
+        <thead>
+          <tr><th>路线图验收项</th><th>复现方式</th><th>状态</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>错误密钥、限流、断网、超时、流式中途取消都有确定的状态反馈，且由 L3 测试覆盖</td>
+            <td><code>node --test src/core/llm/deepseek.test.ts</code></td>
+            <td><span class="ok">通过</span></td>
+          </tr>
+          <tr>
+            <td>测试中访问外网会失败</td>
+            <td><code>node --test test/support/network-guard.test.ts</code></td>
+            <td><span class="ok">通过</span></td>
+          </tr>
+          <tr>
+            <td>系统钥匙串中可验证加密存储生效</td>
+            <td>真实 <code>safeStorage</code> 需在打包应用中手动确认；自动化测试用注入的假 Cipher 验证「只写密文、权限与原子写入」</td>
+            <td><span class="warn">部分验证</span>：逻辑层已覆盖，真实钥匙串的端到端确认仍待打包应用手动执行一次</td>
+          </tr>
+          <tr>
+            <td>T1 网络拦截、T2 本机模拟 DeepSeek、T7 数据库版本夹具</td>
+            <td><code>npm test</code></td>
+            <td><span class="ok">全部交付</span></td>
+          </tr>
+          <tr>
+            <td><code>test/</code> 目录加入类型检查与 lint</td>
+            <td><code>npm run typecheck &amp;&amp; npm run lint</code></td>
+            <td><span class="ok">通过</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <blockquote>
+        钥匙串那一项是唯一「代码已就绪、人工确认未做」的验收。后续每次打包验证时顺带点一次「保存 Key」即可补齐，不建议再单开一周。
+      </blockquote>
+
+      <h2>6. 决策与遗留</h2>
+      <h3>本周决策</h3>
+      <ul>
+        <li>
+          <strong>授权按工作区、带披露版本号。</strong>用户对一个目录授权后，只对该目录生效；披露内容一旦变更（新增发送字段），版本号递增，
+          所有工作区都需要重新确认。这避免了「一次同意、永久同意」带来的隐性扩权。
+        </li>
+        <li>
+          <strong>授权日志追加式、不可改删。</strong>与 <code>task_events</code> 同构，用触发器在数据库层兜底。审计记录的价值在于不能事后修改。
+        </li>
+        <li>
+          <strong>密钥存储依赖注入而非直接调用 Electron。</strong><code>createSecretStore</code> 接收一个 <code>Cipher</code>，
+          生产环境传 <code>safeStorage</code>，测试传假实现。这样存储逻辑能在纯 Node 下测试，符合「特权逻辑不依赖 Electron 才能测」的约束。
+        </li>
+        <li>
+          <strong>网络护栏同时在 <code>fetch</code> 与 <code>net</code> 层拦截。</strong>只拦 <code>fetch</code> 漏掉原生模块的连接，
+          只拦 <code>net</code> 漏掉被调用方吞掉的错误；两者叠加，再加上进程退出时的兜底失败，才真正封死。
+        </li>
+      </ul>
+      <h3>遗留问题</h3>
+      <ul>
+        <li><span class="warn">ADR-0002</span> 状态仍为「accepted（设计决定，工程验收待执行）」，两条第 2 周验收项未勾选。</li>
+        <li><span class="warn">Devlog 0002 缺失</span>，<code>docs/devlog/</code> 只有 0001。</li>
+        <li><span class="warn">README 滞后</span>，开头仍写「项目已建立第 1 周工程底座」。</li>
+        <li><span class="warn">路线图第 2 周标题</span>未标「已完成」，第 1 周标了。</li>
+        <li>
+          <span class="warn">PR #4（docs/readme-cleanup）</span>自 2026-11-30 起未更新，内容可能已被后续提交覆盖，需核对后关闭或重做。
+        </li>
+        <li>
+          <span class="warn">Dependabot 两条失败</span>（minimatch、tar）。PR #7 的 <code>verify-pr</code> 因并发分组按运行 ID 而非 PR 号，在同一分钟内被后续运行的
+          <code>cancel-in-progress</code> 取消，属基础设施噪声而非代码问题。可考虑把 push 到 <code>main</code> 的并发分组改为按 SHA，
+          让同一批合并的多个运行互不取消。
+        </li>
+      </ul>
+
+      <h2>7. 下周计划（第 3 周 · Agent 循环、工具与护栏）</h2>
+      <ul>
+        <li>先写 T3 脚本化模拟模型 <code>src/core/llm/mock-provider.ts</code>，L4 全部运行时测试依赖它。</li>
+        <li>T4 事件快照、T5 工作区夹具、T6 崩溃注入基础版与功能同周交付。</li>
+        <li>按 ADR-0003 在 <code>utilityProcess</code> 中实现 Agent 宿主，循环为计划 → 工具调用 → 观察 → 草稿。</li>
+        <li>用 Zod 实现四类工具，锁定 <code>search_docs</code> 与 <code>read_chunk</code> 的引用契约；首版仅 MD/TXT。</li>
+        <li>护栏：单任务最大步数、单步超时、总 Token 预算。</li>
+        <li>在 <code>src/shared/</code> 用 Zod 定义事件与宿主消息结构，ADR-0003 转 accepted。</li>
+      </ul>
+
+      <h2>8. AI 协作记录</h2>
+      <ul>
+        <li>
+          <strong>AI 承担：</strong>Provider、SSE 解析、错误分类、密钥存储、授权仓储、两组测试设施与护栏的实现与测试；真实 DeepSeek 录制脚本；
+          本轮进展核查与文档收尾（ADR-0002 状态、Devlog 0002、README、路线图标记）。
+        </li>
+        <li>
+          <strong>人工审查：</strong>路线图范围与周次安排、按工作区授权和披露版本号的产品判断、最终合并（PR #5–#9）。
+        </li>
+        <li>
+          <strong>修正与踩坑：</strong>只拦 <code>fetch</code> 时原生连接漏网，改为同时拦截 <code>net.Socket#connect</code>；
+          真实 DeepSeek 的录制响应含请求 ID 与时间戳，回放前必须清洗，否则测试不可复现。
+        </li>
+      </ul>
+
+      <footer>
+        数据来源：<code>git log 985c63c..9277a80</code>、本机 <code>npm test</code> / <code>check:coverage</code> 实际输出、GitHub Actions 运行记录。
+        本报告与 <code>docs/devlog/0002-模型接入与密钥.md</code> 一一对应，Devlog 是发布版，本报告是明细版。
+      </footer>
+    </main>
+  </body>
+</html>

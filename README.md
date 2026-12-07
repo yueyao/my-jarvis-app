@@ -2,7 +2,7 @@
 
 my-jarvis-app 是一个面向 macOS 的桌面 Personal Agent。它从你授权的目录整理项目进展和会议跟进事项，生成带来源的报告与行动清单。批准后，应用才会把交付物保存到工作区。
 
-项目已建立第 1 周工程底座。本地桌面应用可以保存并在重启后读取已授权目录。SQLite 保存工作区，并为任务状态、事件和文档位置提供存储。仓库包含 20 个固定评测用例。
+项目已完成第 1、2 周。本地桌面应用可以保存并在重启后读取已授权目录；SQLite 保存工作区，并为任务状态、事件、文档位置和发送授权提供存储。DeepSeek API Key 经 Electron `safeStorage` 加密保存，首次向模型发送工作区数据前按工作区征求同意。模型接入已实现 SSE 流式输出、中途取消和 9 类错误分类。仓库包含 20 个固定评测用例与 85 个自动化测试。
 
 ## 首发范围
 
@@ -34,7 +34,7 @@ my-jarvis-app 是一个面向 macOS 的桌面 Personal Agent。它从你授权�
 - [测试策略](./docs/testing.md)
 - [工程目录草案](./arch.txt)
 - [公开开发文档规范](./docs/README.md)
-- [开发日志](./docs/devlog/) · [架构决策记录](./docs/adr/)
+- [开发日志](./docs/devlog/) · [架构决策记录](./docs/adr/) · [每周明细周报](./docs/reports/)
 
 ## 快速开始
 
@@ -47,15 +47,19 @@ npm run dev
 
 | 命令 | 用途 |
 | --- | --- |
-| `npm test` | 验证授权路径、SQLite 任务与索引表、评测夹具和引用位置 |
+| `npm test` | 验证授权路径、SQLite 任务与索引表、Provider 契约、密钥与授权、评测夹具和引用位置（85 个测试） |
 | `npm run typecheck` | 检查 TypeScript 和 Vue 类型 |
 | `npm run build` | 构建主进程、preload 和渲染进程 |
 | `npm run pack:mac` | 生成当前架构用于本地验证的 macOS `.app` |
 | `npm run test:packaged` | 启动刚打包的应用，验证添加目录后重启仍可读取，并将截图保存在 `dist/verification/` |
+| `npm run deepseek:cli` | 用本机 Key 调通一次真实 DeepSeek 工具调用往返（需 `.env`） |
+| `npm run record:deepseek` | 同上，并把响应清洗后保存为回放夹具 |
 
 `npm ci` 会下载 Electron，并将 `better-sqlite3` 重建为 Electron 原生模块。使用 `npm ci --ignore-scripts` 安装时，随后运行 `npm run setup:electron` 完成相同的 Electron 初始化。
 
-Agent 执行、模型接入、全文索引、审批交付和自动化 Eval 按路线图分周实现。签名公证与双架构 DMG 不在当前 15 周计划内。
+开发脚本从仓库根目录的 `.env` 读取配置，复制 `.env.example` 后填写 `DEEPSEEK_API_KEY`。应用本身不读该文件：运行时的 Key 由设置界面经 `safeStorage` 加密保存。
+
+Agent 执行、全文索引、审批交付和自动化 Eval 按路线图分周实现。签名公证与双架构 DMG 不在当前 15 周计划内。
 
 ## GitHub Actions
 
