@@ -1,13 +1,19 @@
 import { app, BrowserWindow, dialog, ipcMain, safeStorage } from 'electron'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createHostSupervisor } from '../core/agent/host-supervisor'
 import { createConsentRepository } from '../core/storage/consent-repo'
 import { openDatabase } from '../core/storage/db'
 import { createWorkspaceRepository } from '../core/storage/workspace-repo'
 import { registerConsentIpc } from './ipc/consent.ipc'
 import { registerSettingsIpc } from './ipc/settings.ipc'
+import { launchAgentHost } from './agent-host/launch'
 import { registerWorkspaceIpc } from './ipc/workspace.ipc'
-import { logStartupError } from './security/log-sanitizer'
+import {
+  logAgentHostCrash,
+  logAgentHostUnavailable,
+  logStartupError
+} from './security/log-sanitizer'
 import { createSecretStore } from './security/secret-store'
 
 const outputDirectory = dirname(fileURLToPath(import.meta.url))
@@ -49,8 +55,19 @@ function reportStartupError(error: unknown) {
 app
   .whenReady()
   .then(async () => {
-    const db = openDatabase(join(app.getPath('userData'), 'jarvis.sqlite'))
-    app.once('will-quit', () => db.close())
+    const databaseFile = join(app.getPath('userData'), 'jarvis.sqlite')
+    const db = openDatabase(databaseFile)
+    // ADR-0003: the Agent runs in its own process with its own connection to the same
+    // database. Its messages reach the renderer once the timeline lands in week 4.
+    const agentHost = createHostSupervisor({
+      spawn: () => launchAgentHost(databaseFile),
+      onMessage: () => undefined,
+      onCrash: logAgentHostCrash
+    })
+    app.once('will-quit', () => {
+      agentHost.shutdown()
+      db.close()
+    })
     registerWorkspaceIpc(() => window, rendererUrl, createWorkspaceRepository(db))
     const secrets = createSecretStore(
       safeStorage,
@@ -62,6 +79,8 @@ app
       if (!window) openWindow().catch(reportStartupError)
     })
     await openWindow()
+    // Warm the host so the first task does not pay for process start-up.
+    agentHost.ensureStarted().catch(logAgentHostUnavailable)
   })
   .catch(reportStartupError)
 
