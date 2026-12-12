@@ -5,7 +5,7 @@
 ## 进程与分层
 
 ```
-渲染进程 ──IPC──▶ preload ──IPC──▶ 主进程 ──MessagePort──▶ Agent 宿主（utilityProcess，第 3 周）
+渲染进程 ──IPC──▶ preload ──IPC──▶ 主进程 ──parentPort──▶ Agent 宿主（utilityProcess）
  Vue 界面           桥接 API          窗口、对话框、safeStorage      Agent 循环、工具、模型调用
                                      IPC 来源校验、审批后写入
                                           │                              │
@@ -14,13 +14,13 @@
                                                  SQLite（WAL）
 ```
 
-| 层 | 可以引用 | 职责 |
-| --- | --- | --- |
-| `src/shared/` | shared、zod | 领域类型、IPC 通道名、`JarvisApi` 契约、错误码。不依赖 Node 或 DOM。 |
-| `src/core/` | core、shared、Node、npm 包（electron 除外） | 业务内核：存储与迁移、Agent 运行时、工具、模型 Provider、索引、路径守卫与交付。 |
-| `src/main/` | main、core、shared、任意包 | 应用生命周期、窗口、IPC 处理器、密钥加密、日志脱敏、Agent 宿主管理。 |
-| `src/preload/` | preload、shared、electron 桥接 | 用 `contextBridge` 暴露 `window.jarvisApi`。 |
-| `src/renderer/` | renderer、shared、vue、pinia、zod | 界面。Pinia 只是 `task_events` 的投影，不是事实来源。 |
+| 层              | 可以引用                                    | 职责                                                                            |
+| --------------- | ------------------------------------------- | ------------------------------------------------------------------------------- |
+| `src/shared/`   | shared、zod                                 | 领域类型、IPC 通道名、`JarvisApi` 契约、错误码。不依赖 Node 或 DOM。            |
+| `src/core/`     | core、shared、Node、npm 包（electron 除外） | 业务内核：存储与迁移、Agent 运行时、工具、模型 Provider、索引、路径守卫与交付。 |
+| `src/main/`     | main、core、shared、任意包                  | 应用生命周期、窗口、IPC 处理器、密钥加密、日志脱敏、Agent 宿主管理。            |
+| `src/preload/`  | preload、shared、electron 桥接              | 用 `contextBridge` 暴露 `window.jarvisApi`。                                    |
+| `src/renderer/` | renderer、shared、vue、pinia、zod           | 界面。Pinia 只是 `task_events` 的投影，不是事实来源。                           |
 
 引用规则由 `scripts/ci/layer-imports.mjs` 在 lint 阶段强制执行。core 不依赖 Electron，因此 Eval CLI 和 Agent 宿主都直接调用同一套内核。Agent 宿主的进程选择见 [ADR-0003](./adr/0003-Agent运行时进程隔离.md)。
 
@@ -43,7 +43,7 @@ src/
 │   ├── ipc-channels.ts        IPC 通道名，唯一来源
 │   ├── ipc-contracts.ts       JarvisApi：渲染进程可调用的操作
 │   ├── domain-types.ts        Workspace、Task、TaskEvent 等领域类型
-│   └── error-codes.ts         标准错误码（占位，W2）
+│   └── error-codes.ts         标准错误码
 ├── core/
 │   ├── storage/
 │   │   ├── db.ts              打开数据库、WAL、版本化迁移
@@ -51,23 +51,29 @@ src/
 │   │   ├── workspace-repo.ts  授权工作区
 │   │   └── index-repo.ts      FTS5 索引读写（占位，W5）
 │   ├── llm/
-│   │   ├── provider.ts        Provider 接口（占位，W2）
-│   │   ├── deepseek.ts        SSE 流式、取消、错误分类（占位，W2）
-│   │   └── mock-provider.ts   脚本化模拟模型，测试设施 T3（占位，W3）
+│   │   ├── provider.ts        Provider 接口
+│   │   ├── deepseek.ts        SSE 流式、取消、错误分类
+│   │   └── mock-provider.ts   脚本化模拟模型，测试设施 T3
 │   ├── agent/
-│   │   ├── runtime.ts         Agent 循环与护栏（占位，W3）
+│   │   ├── runtime.ts         Agent 循环与护栏（步数、单步超时、token 预算）
+│   │   ├── run-task.ts        把一次运行写成 task_events 并推进任务状态
+│   │   ├── host-session.ts    宿主的一任务一会话：校验请求、驱动运行时、回报事件
+│   │   ├── host-supervisor.ts 主进程侧的宿主生命周期：拉起、握手、崩溃、重启
 │   │   ├── templates.ts       周报与会议跟进模板（占位，W4）
 │   │   └── verifier.ts        引用反查校验（占位，W5）
-│   ├── tools/                 registry 与四类工具：list-files、search-docs、read-chunk、propose-draft（占位，W3）
+│   ├── tools/                 契约（contracts.ts）、registry 与四类工具：list-files、search-docs、read-chunk、propose-draft
 │   ├── indexer/               分词、MD/TXT/PDF 提取、增量同步（占位，W5）
 │   └── delivery/
 │       ├── path-guard.ts      工作区路径守卫
 │       └── writer.ts          原子写入与幂等交付（占位，W6）
 ├── main/
 │   ├── index.ts               生命周期与窗口
-│   ├── ipc/                   workspace（已实现）、task、approval、settings 处理器
-│   ├── security/              ipc-guard、log-sanitizer（已实现）、secret-store（占位，W2）
+│   ├── ipc/                   workspace、settings、consent 已实现；task、approval 占位（W4、W6）
+│   ├── security/              ipc-guard、log-sanitizer、secret-store（均已实现）
 │   ├── workers/               索引 Worker（占位，W5）
+│   ├── agent-host/
+│   │   ├── entry.ts           宿主入口：打开自己的数据库连接、接 parentPort
+│   │   └── launch.ts          utilityProcess.fork 薄包装（仅打包后的路径解析）
 │   └── desktop/               托盘与快捷键（占位，W11 可选）
 ├── preload/index.ts           contextBridge 桥接
 └── renderer/

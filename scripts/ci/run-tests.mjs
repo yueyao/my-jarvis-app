@@ -13,6 +13,8 @@ for (const [runtime, tests] of discoverTests()) {
   if (!tests.length) continue
   const env = { ...process.env }
   if (runtime === 'electron') env.ELECTRON_RUN_AS_NODE = '1'
+  // Lets tests start Electron-as-Node children (T6 crash harness) with the right ABI.
+  env.ELECTRON_EXEC_PATH = electron
   if (coverage) {
     env.NODE_V8_COVERAGE = resolve('coverage/v8', runtime)
     mkdirSync(env.NODE_V8_COVERAGE, { recursive: true })
