@@ -200,10 +200,14 @@ test('reports a stream that ends before [DONE] as a network error', async (t) =>
 })
 
 test('times out when the server goes silent', async (t) => {
+  // The idle timeout must stay well above the time the fake server needs to write its
+  // chunks, or a busy machine can time out before the last chunk arrives. 300ms is
+  // still short enough to keep the test fast.
   for (const afterChunks of [0, 3]) {
-    const { provider } = await withFake(t, { kind: 'stall', afterChunks }, 50)
+    const { provider } = await withFake(t, { kind: 'stall', afterChunks }, 300)
     const { events, error } = await collect(provider.stream(question))
     assert.equal(error?.code, 'timeout', `after ${afterChunks} chunks`)
+    // Two reasoning deltas arrive before the silence; the third chunk is a comment.
     assert.equal(events.length, afterChunks === 0 ? 0 : 2)
   }
 })

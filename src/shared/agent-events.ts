@@ -33,7 +33,16 @@ export const guardReasons = [
 
 export type GuardReason = (typeof guardReasons)[number]
 
+export const planSchema = z.strictObject({
+  steps: z
+    .array(z.string().trim().min(1).max(200))
+    .min(1)
+    .max(12)
+    .refine((steps) => new Set(steps).size === steps.length, 'Plan steps must be distinct')
+})
+
 export const agentEventPayloads = {
+  plan_created: planSchema,
   step_started: z.object({ step: z.number().int().positive() }),
   model_text: z.object({ step: z.number().int().positive(), text: z.string() }),
   tool_called: z.object({

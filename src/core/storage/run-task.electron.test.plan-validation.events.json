@@ -1,0 +1,301 @@
+[
+  {
+    "taskId": "<id-1>",
+    "sequence": 1,
+    "type": "task_created",
+    "payload": {
+      "status": "PENDING",
+      "template": "weekly_report",
+      "request": "Summarize the workspace."
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 2,
+    "type": "task_status_changed",
+    "payload": {
+      "previousStatus": "PENDING",
+      "status": "RUNNING"
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 3,
+    "type": "step_started",
+    "payload": {
+      "step": 1
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 4,
+    "type": "tool_called",
+    "payload": {
+      "step": 1,
+      "callId": "call_1",
+      "name": "list_files",
+      "args": {}
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 5,
+    "type": "tool_result",
+    "payload": {
+      "step": 1,
+      "callId": "call_1",
+      "name": "list_files",
+      "ok": false,
+      "error": {
+        "code": "invalid_argument",
+        "message": "Call submit_plan before any other tool."
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 6,
+    "type": "step_started",
+    "payload": {
+      "step": 2
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 7,
+    "type": "tool_called",
+    "payload": {
+      "step": 2,
+      "callId": "call_2",
+      "name": "submit_plan",
+      "args": {
+        "steps": []
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 8,
+    "type": "tool_result",
+    "payload": {
+      "step": 2,
+      "callId": "call_2",
+      "name": "submit_plan",
+      "ok": false,
+      "error": {
+        "code": "invalid_argument",
+        "message": "Provide only steps, an array of 1–12 distinct nonempty strings of at most 200 characters each."
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 9,
+    "type": "step_started",
+    "payload": {
+      "step": 3
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 10,
+    "type": "tool_called",
+    "payload": {
+      "step": 3,
+      "callId": "call_3",
+      "name": "submit_plan",
+      "args": {
+        "steps": [
+          "读取项目记录",
+          "整理周报"
+        ]
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 11,
+    "type": "plan_created",
+    "payload": {
+      "steps": [
+        "读取项目记录",
+        "整理周报"
+      ]
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 12,
+    "type": "tool_result",
+    "payload": {
+      "step": 3,
+      "callId": "call_3",
+      "name": "submit_plan",
+      "ok": true,
+      "result": {
+        "accepted": true
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 13,
+    "type": "step_started",
+    "payload": {
+      "step": 4
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 14,
+    "type": "tool_called",
+    "payload": {
+      "step": 4,
+      "callId": "call_4",
+      "name": "submit_plan",
+      "args": {
+        "steps": [
+          "读取项目记录",
+          "整理周报"
+        ]
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 15,
+    "type": "tool_result",
+    "payload": {
+      "step": 4,
+      "callId": "call_4",
+      "name": "submit_plan",
+      "ok": false,
+      "error": {
+        "code": "invalid_argument",
+        "message": "A plan was already accepted. Continue with the workspace tools."
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 16,
+    "type": "step_started",
+    "payload": {
+      "step": 5
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 17,
+    "type": "tool_called",
+    "payload": {
+      "step": 5,
+      "callId": "call_5",
+      "name": "read_chunk",
+      "args": {
+        "path": "notes.md",
+        "start": 2,
+        "end": 3
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 18,
+    "type": "tool_result",
+    "payload": {
+      "step": 5,
+      "callId": "call_5",
+      "name": "read_chunk",
+      "ok": true,
+      "result": {
+        "supported": true,
+        "path": "notes.md",
+        "start": 2,
+        "end": 3,
+        "text": "Offline import processed all 48 sample records.\nMira will test duplicate filenames by 2026-12-01.",
+        "truncated": false
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 19,
+    "type": "step_started",
+    "payload": {
+      "step": 6
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 20,
+    "type": "tool_called",
+    "payload": {
+      "step": 6,
+      "callId": "call_6",
+      "name": "propose_draft",
+      "args": {
+        "report": "# 本周进展\n完成导入。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\n继续验证。[notes.md:L3]",
+        "actions": []
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 21,
+    "type": "tool_result",
+    "payload": {
+      "step": 6,
+      "callId": "call_6",
+      "name": "propose_draft",
+      "ok": true,
+      "result": {
+        "accepted": true,
+        "reportCharacters": 61,
+        "actionCount": 0
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 22,
+    "type": "draft_proposed",
+    "payload": {
+      "step": 6,
+      "report": "# 本周进展\n完成导入。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\n继续验证。[notes.md:L3]",
+      "actions": []
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 23,
+    "type": "task_status_changed",
+    "payload": {
+      "previousStatus": "RUNNING",
+      "status": "AWAITING_APPROVAL"
+    },
+    "createdAt": "<time>"
+  }
+]

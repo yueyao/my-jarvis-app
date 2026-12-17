@@ -69,14 +69,25 @@ test('a normal host can run a new task on the database a crashed host left behin
     )
     .get('fixture-workspace', fixture.path, new Date().toISOString())?.id
   assert.ok(workspaceId)
-  const task = tasks.create(workspaceId)
+  const task = tasks.create(workspaceId, 'weekly_report', 'Summarize Orchard.')
   const messages: HostMessage[] = []
   const session = createHostSession({
     tasks,
     emit: (message) => messages.push(message),
     provider: () =>
       createMockProvider({
-        steps: [{ kind: 'tool_call', name: 'propose_draft', args: { report: 'Done', actions: [] } }]
+        steps: [
+          { kind: 'tool_call', name: 'submit_plan', args: { steps: ['查找项目进展', '整理周报'] } },
+          {
+            kind: 'tool_call',
+            name: 'propose_draft',
+            args: {
+              report:
+                '# 本周进展\n恢复任务已运行。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\n继续审查。[notes.md:L2]',
+              actions: []
+            }
+          }
+        ]
       })
   })
 
@@ -85,6 +96,7 @@ test('a normal host can run a new task on the database a crashed host left behin
     type: 'start',
     taskId: task.id,
     workspace: fixture.path,
+    template: 'weekly_report',
     request: 'Summarize Orchard.',
     apiKey: 'sk-synthetic'
   })

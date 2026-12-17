@@ -52,6 +52,7 @@ const start = {
   type: 'start',
   taskId: 'task-1',
   workspace: '/synthetic/workspace',
+  template: 'weekly_report',
   request: 'Summarize.',
   apiKey: 'sk-synthetic'
 } as const
@@ -124,6 +125,33 @@ test('a host that exits during startup rejects the waiting request', async () =>
   hosts[0]?.crash(1)
   await assert.rejects(sending, /exited with code 1/)
   assert.deepEqual(crashes, [1])
+})
+
+test('rejects overlapping starts until the active task finishes, including during startup', async () => {
+  const { instance, hosts } = supervisor()
+  const first = instance.send(start)
+  await assert.rejects(instance.send({ ...start, taskId: 'task-2' }), /busy/)
+  hosts[0]?.emit({ v: 1, type: 'ready' })
+  await first
+  await assert.rejects(instance.send(start), /busy/)
+  hosts[0]?.emit({ v: 1, type: 'finished', taskId: 'other-task', outcome: 'failed' })
+  await assert.rejects(instance.send(start), /busy/)
+  hosts[0]?.emit({ v: 1, type: 'finished', taskId: start.taskId, outcome: 'awaiting_approval' })
+  await instance.send({ ...start, taskId: 'task-2' })
+  assert.equal(hosts[0]?.sent.length, 2)
+})
+
+test('releases a start reservation when startup fails or the host reports a run error', async () => {
+  const { instance, hosts } = supervisor()
+  const first = instance.send(start)
+  hosts[0]?.crash(1)
+  await assert.rejects(first, HostUnavailableError)
+  const second = instance.send(start)
+  hosts[1]?.emit({ v: 1, type: 'ready' })
+  await second
+  hosts[1]?.emit({ v: 1, type: 'error', taskId: start.taskId, code: 'run_failed' })
+  await instance.send({ ...start, taskId: 'task-2' })
+  assert.equal(hosts[1]?.sent.length, 2)
 })
 
 test('shutdown asks the host to stop, kills it and is not reported as a crash', async () => {

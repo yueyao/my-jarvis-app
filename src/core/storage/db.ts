@@ -89,6 +89,14 @@ export const migrations: readonly Migration[] = [
         BEGIN
           SELECT RAISE(ABORT, 'Consent events are append-only');
         END;
+  `),
+  // Version 3: keep the template and request with the task, so a task can be resumed
+  // after a restart without asking the user to retype it.
+  (db) =>
+    db.exec(`
+        ALTER TABLE tasks ADD COLUMN template TEXT NOT NULL DEFAULT 'weekly_report'
+          CHECK (template IN ('weekly_report', 'meeting_followup'));
+        ALTER TABLE tasks ADD COLUMN request TEXT NOT NULL DEFAULT '';
   `)
 ]
 
