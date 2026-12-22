@@ -1,3 +1,4 @@
+import { citationLabel, citationsIn, type createEvidence } from '../../shared/evidence.ts'
 import type { ArtifactDraft } from '../../shared/agent-events.ts'
 import { parseCitations, type TemplateId } from '../../shared/agent-templates.ts'
 import { templates, type TemplateDefinition } from './templates.ts'
@@ -15,6 +16,7 @@ export interface DraftIssue {
     | 'unexpected_section'
     | 'duplicate_section'
     | 'section_order'
+    | 'unobserved_citation'
     | 'uncited_line'
     | 'uncited_action'
     | 'empty_report'
@@ -100,7 +102,11 @@ function checkSections(
   })
 }
 
-export function checkDraft(draft: ArtifactDraft, template: TemplateId): DraftCheck {
+export function checkDraft(
+  draft: ArtifactDraft,
+  template: TemplateId,
+  evidence?: ReturnType<typeof createEvidence>
+): DraftCheck {
   const definition = templates[template]
   const issues: DraftIssue[] = []
   if (draft.report.trim() === '') issues.push({ code: 'empty_report', detail: '报告为空' })
@@ -116,6 +122,17 @@ export function checkDraft(draft: ArtifactDraft, template: TemplateId): DraftChe
   for (const action of draft.actions) {
     if (parseCitations(action.task).length === 0) {
       issues.push({ code: 'uncited_action', detail: `行动项缺少引用：${action.task}` })
+    }
+  }
+  if (evidence) {
+    const citations = citationsIn(draft.report, ...draft.actions.map((action) => action.task))
+    for (const citation of citations) {
+      if (evidence.excerpt(citation) === null) {
+        issues.push({
+          code: 'unobserved_citation',
+          detail: `缺少引用原文 [${citationLabel(citation)}]，请先读取对应内容或更正引用。`
+        })
+      }
     }
   }
   return { ok: issues.length === 0, issues }

@@ -102,6 +102,7 @@ test('returns template issues to the model and accepts its corrected draft', asy
         name: 'propose_draft',
         args: { report: 'Unstructured report', actions: [] }
       },
+      { kind: 'tool_call', name: 'read_chunk', args: { path: 'notes.md', start: 2, end: 3 } },
       {
         kind: 'tool_call',
         name: 'propose_draft',
@@ -271,4 +272,52 @@ test('marks a task failed when the final draft event cannot be committed', async
   )
   assert.equal(tasks.get(taskId)?.status, 'FAILED')
   createEventSnapshot(testFile, 'draft-write-failure').compare(tasks.listEvents(taskId))
+})
+
+test('rejects unseen meeting citations until the model reads the missing evidence', async (context) => {
+  const fixture = createWorkspaceFixture('09-sundial-meeting')
+  context.after(() => fixture.remove())
+  const db = openDatabase(':memory:')
+  context.after(() => db.close())
+  const workspace = createWorkspaceRepository(db).save(fixture.path)
+  const tasks = createTaskRepository(db)
+  const task = tasks.create(workspace.id, 'meeting_followup', '整理 Sundial 会议跟进')
+  const draft = {
+    report:
+      '# 决议\n批准两天测试。[notes.md:L2]\n# 行动项\n预订实验室。[notes.md:L3]\n# 待确认\n传感器采购仍待确认。[notes.md:L4]',
+    actions: [{ task: '预订实验室 [notes.md:L3]', owner: 'Casey', due: '2026-11-30' }]
+  }
+  const provider = createMockProvider({
+    steps: [
+      { kind: 'tool_call', name: 'submit_plan', args: { steps: ['核对会议纪要', '整理行动项'] } },
+      { kind: 'tool_call', name: 'search_docs', args: { query: 'approved' } },
+      { kind: 'tool_call', name: 'propose_draft', args: draft },
+      { kind: 'tool_call', name: 'read_chunk', args: { path: 'notes.md', start: 3, end: 4 } },
+      {
+        kind: 'tool_call',
+        name: 'propose_draft',
+        args: { ...draft, actions: [{ task: '预订实验室 [notes.md:L3] [notes.md:L99]' }] }
+      },
+      { kind: 'tool_call', name: 'propose_draft', args: draft }
+    ]
+  })
+  const result = await runTask({
+    tasks,
+    taskId: task.id,
+    workspace: fixture.path,
+    provider,
+    template: task.template,
+    systemPrompt: 'Prepare meeting minutes.',
+    userMessage: task.request
+  })
+  assert.equal(result.kind.kind, 'draft')
+  const first = provider.requests[3]?.messages.at(-1)?.content ?? ''
+  assert.match(first, /notes\.md:L3/)
+  assert.match(first, /notes\.md:L4/)
+  assert.doesNotMatch(first, /notes\.md:L2/)
+  assert.match(provider.requests[5]?.messages.at(-1)?.content ?? '', /notes\.md:L99/)
+  const stream = tasks.listEvents(task.id)
+  assert.equal(stream.filter((event) => event.type === 'draft_proposed').length, 1)
+  assert.equal(tasks.get(task.id)?.status, 'AWAITING_APPROVAL')
+  createEventSnapshot(testFile, 'meeting-evidence').compare(stream)
 })

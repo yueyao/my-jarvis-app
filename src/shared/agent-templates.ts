@@ -11,7 +11,7 @@ export const templateLabels: Record<TemplateId, string> = {
 }
 
 /** [notes.md:L3] for line sources, [brief.pdf:P2] for page sources. */
-const citationPattern = /\[([^[\]]+?):([LP])(\d+)(?:-\2?(\d+))?\]/g
+const citationPattern = /\[([^[\]\r\n]+?):([LP])(\d+)(?:-\2?(\d+))?\]/g
 
 export interface ParsedCitation {
   path: string
@@ -22,17 +22,20 @@ export interface ParsedCitation {
 
 const validPosition = (value: number) => Number.isSafeInteger(value) && value > 0
 
-export function parseCitations(text: string): ParsedCitation[] {
-  const found: ParsedCitation[] = []
+export function* citationMatches(text: string) {
   for (const match of text.matchAll(citationPattern)) {
     const [, path, kind, first, last] = match
     if (!path) continue
     const position = Number(first)
     const end = Number(last ?? first)
     if (!validPosition(position) || !validPosition(end) || end < position) continue
-    found.push({ path, kind: kind === 'L' ? 'line' : 'page', position, end })
+    const citation: ParsedCitation = { path, kind: kind === 'L' ? 'line' : 'page', position, end }
+    yield { citation, offset: match.index, raw: match[0] }
   }
-  return found
+}
+
+export function parseCitations(text: string): ParsedCitation[] {
+  return Array.from(citationMatches(text), (match) => match.citation)
 }
 
 export const templateRequestSchema = z.object({

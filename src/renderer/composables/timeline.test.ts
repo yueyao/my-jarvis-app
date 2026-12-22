@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import type { Task, TaskEvent } from '../../shared/domain-types.ts'
-import { citationsIn, projectTimeline } from './timeline.ts'
+import { citationsIn } from '../../shared/evidence.ts'
+import { projectTimeline } from './timeline.ts'
 
 const task: Task = {
   id: 'task-1',
@@ -160,4 +161,40 @@ test('projects the public plan separately from turn status, including a failed l
     ['已结束', '失败']
   )
   assert.deepEqual(projectTimeline(task, []).plan, [])
+})
+
+test('replays report and action evidence as it was before the draft, without later reads', () => {
+  const read = (text: string) =>
+    event('tool_result', {
+      ok: true,
+      name: 'read_chunk',
+      result: {
+        supported: true,
+        path: 'notes.md',
+        start: 2,
+        end: 3,
+        text,
+        truncated: false
+      }
+    })
+  const stream = [
+    read('原始决议\n原始行动'),
+    event('draft_proposed', {
+      report: '已批准 [notes.md:L2]',
+      actions: [
+        { task: '预订 [notes.md:L3]', owner: 'Casey', due: '2026-11-30' },
+        { task: '跟进 [notes.md:L4]' }
+      ]
+    }),
+    read('后续决议\n后续行动')
+  ]
+  const view = projectTimeline(task, stream)
+  assert.deepEqual(view.sources, [
+    { label: 'notes.md:L2', excerpt: '原始决议' },
+    { label: 'notes.md:L3', excerpt: '原始行动' },
+    { label: 'notes.md:L4', excerpt: null }
+  ])
+  assert.equal(view.actionItems[0]?.owner, 'Casey')
+  assert.equal(view.actionItems[0]?.due, '2026-11-30')
+  assert.deepEqual(projectTimeline(task, structuredClone(stream)), view)
 })

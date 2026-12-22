@@ -13,7 +13,7 @@ export interface TemplateDefinition {
 const commonRules = `First call submit_plan once with a short public list of actions, for example {"steps":["Find records","Check evidence","Draft report"]}. Use 1–12 distinct steps, each at most 200 characters. Do not include private reasoning.
 Keep the required Chinese headings exactly as given. Write the plan and section bodies in the same language as the user's request.
 Begin with the first heading, with no introduction. Use 暂无 for sections without evidence.
-Every report line except headings and 暂无, and every action task string, must end with a citation in the form [file.md:L12] (Markdown/TXT line) or [brief.pdf:P3] (PDF page). Cite only files and positions you actually read through the tools.
+Every report line except headings and 暂无, and every action task string, must end with a citation in the form [file.md:L12] (Markdown/TXT line) or [brief.pdf:P3] (PDF page). Cite only exact paths and lines returned by successful search_docs or read_chunk calls in this task. For ranges like [notes.md:L2-L4], read every line in the range. Unsupported files and file listings provide no evidence.
 Keep confirmed results, assigned actions and unapproved suggestions clearly separate.`
 
 export const templates: Record<TemplateId, TemplateDefinition> = {

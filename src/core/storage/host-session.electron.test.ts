@@ -49,6 +49,7 @@ test('runs a task and reports each event, then the outcome', async (context) => 
   const { tasks, messages, keys, workspaceId, start } = setup(context, {
     steps: [
       { kind: 'tool_call', name: 'submit_plan', args: { steps: ['查找项目进展', '整理周报'] } },
+      { kind: 'tool_call', name: 'read_chunk', args: { path: 'notes.md', start: 2, end: 3 } },
       {
         kind: 'tool_call',
         name: 'propose_draft',
@@ -67,7 +68,7 @@ test('runs a task and reports each event, then the outcome', async (context) => 
   assert.deepEqual(keys, ['sk-synthetic-test-key'])
   assert.deepEqual(
     messages.map((message) => message.type),
-    [...Array<string>(8).fill('event'), 'finished']
+    [...Array<string>(11).fill('event'), 'finished']
   )
   assert.deepEqual(messages.at(-1), {
     v: 1,

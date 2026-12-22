@@ -1,6 +1,7 @@
-import { planSchema } from '../../shared/agent-events.ts'
+import { actionItemSchema, planSchema, type ActionItem } from '../../shared/agent-events.ts'
 import type { Citation } from '../../shared/citations.ts'
-import { parseCitations, templateLabels } from '../../shared/agent-templates.ts'
+import { citationLabel, citationsIn, createEvidence } from '../../shared/evidence.ts'
+import { templateLabels } from '../../shared/agent-templates.ts'
 import type { Task, TaskEvent } from '../../shared/domain-types.ts'
 
 // Pure projection of task_events into what the timeline renders (roadmap week 4).
@@ -27,6 +28,8 @@ export interface TimelineView {
   templateLabel: string
   entries: TimelineEntry[]
   citations: TimelineCitation[]
+  sources: { label: string; excerpt: string | null }[]
+  actionItems: (ActionItem & { key: string })[]
   draft: { report: string; actions: number } | null
   lastSequence: number
 }
@@ -71,16 +74,6 @@ const toolLabels: Record<string, string> = {
   search_docs: '检索文档',
   read_chunk: '读取片段',
   propose_draft: '提交草稿'
-}
-
-/** Citations come from the draft; [notes.md:L2-L4] covers a range, [a.md:L2] one line. */
-export function citationsIn(report: string): TimelineCitation[] {
-  const unique = new Map<string, TimelineCitation>()
-  for (const { path, kind, position, end } of parseCitations(report)) {
-    const key = JSON.stringify([path, kind, position, end])
-    unique.set(key, { path, kind, start: position, end })
-  }
-  return [...unique.values()]
 }
 
 type EntryBody = Omit<TimelineEntry, 'key'>
@@ -183,24 +176,38 @@ function describeTurns(entries: TimelineEntry[], status: Task['status']) {
  */
 export function projectTimeline(task: Task, events: TaskEvent[]): TimelineView {
   const entries: TimelineEntry[] = []
+  const evidence = createEvidence()
+  let actionItems: TimelineView['actionItems'] = []
+  let citations: Citation[] = []
+  let sources: TimelineView['sources'] = []
   let draft: TimelineView['draft'] = null
   for (const event of events) {
     const entry = entryFor(event)
     if (entry) entries.push(entry)
+    if (event.type === 'tool_result') evidence.record(event.payload)
     if (event.type === 'draft_proposed') {
       const payload = asRecord(event.payload)
       draft = { report: str(payload.report), actions: actionCount(payload) }
+      const actions = actionItemSchema.array().safeParse(payload.actions).data ?? []
+      // The row position within an immutable event is stable even for duplicate tasks.
+      actionItems = actions.map((action, row) => ({ ...action, key: `${event.sequence}:${row}` }))
+      citations = citationsIn(draft.report, ...actionItems.map((action) => action.task))
+      sources = citations.map((citation) => ({
+        label: citationLabel(citation),
+        excerpt: evidence.excerpt(citation)
+      }))
     }
   }
   describeTurns(entries, task.status)
-  const report = draft?.report ?? ''
   return {
     taskId: task.id,
     status: label(statusLabels, task.status),
     plan: projectPlan(events),
     templateLabel: label(templateLabels, task.template),
     entries,
-    citations: citationsIn(report),
+    citations,
+    sources,
+    actionItems,
     draft,
     lastSequence: events.at(-1)?.sequence ?? 0
   }

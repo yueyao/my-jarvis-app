@@ -181,3 +181,14 @@ test('filesystem failures never expose absolute paths to events or the model', (
     assert.ok(!JSON.stringify(result).includes(fixture.path), 'tool output leaked a local path')
   }
 })
+
+test('read_chunk rejects reversed ranges and reports clipping at end of file', (context) => {
+  const fixture = createWorkspaceFixture('01-orchard-weekly')
+  context.after(() => fixture.remove())
+  const registry = registryFor(fixture.path)
+  const reversed = registry.execute('read_chunk', { path: 'notes.md', start: 3, end: 1 })
+  assert.equal(reversed.ok, false)
+  const clipped = registry.execute('read_chunk', { path: 'notes.md', start: 4, end: 8 })
+  assert.equal(clipped.ok, true)
+  if (clipped.ok) assert.equal((clipped.result as { truncated: boolean }).truncated, true)
+})

@@ -1,3 +1,4 @@
+import { createEvidence } from '../../shared/evidence.ts'
 import type { ArtifactDraft } from '../../shared/agent-events.ts'
 import {
   guardReasons,
@@ -40,12 +41,14 @@ export interface RunTaskResult {
  */
 export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
   const { tasks, taskId } = options
+  const evidence = createEvidence()
   let appended = 0
   let draft: ArtifactDraft | null = null
   let step = 0
 
   const append = (type: AgentEventType, payload: unknown) => {
     const sequence = tasks.appendEvent(taskId, type, parseAgentEvent(type, payload))
+    if (type === 'tool_result') evidence.record(payload)
     appended += 1
     options.onEventAppended?.(sequence)
   }
@@ -53,7 +56,7 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
   const registry = createToolRegistry({
     workspace: options.workspace,
     captureDraft: (captured) => {
-      const check = options.template ? checkDraft(captured, options.template) : null
+      const check = options.template ? checkDraft(captured, options.template, evidence) : null
       if (check && !check.ok) {
         throw new RangeError(
           `Draft rejected. ${check.issues.map((issue) => issue.detail).join('\n')}\nFix every issue and call propose_draft again.`

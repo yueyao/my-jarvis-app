@@ -129,10 +129,11 @@
     "payload": {
       "step": 3,
       "callId": "call_3",
-      "name": "propose_draft",
+      "name": "read_chunk",
       "args": {
-        "report": "# 本周进展\n已完成导入。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\n继续验证。[notes.md:L3]",
-        "actions": []
+        "path": "notes.md",
+        "start": 2,
+        "end": 3
       }
     },
     "createdAt": "<time>"
@@ -144,6 +145,50 @@
     "payload": {
       "step": 3,
       "callId": "call_3",
+      "name": "read_chunk",
+      "ok": true,
+      "result": {
+        "supported": true,
+        "path": "notes.md",
+        "start": 2,
+        "end": 3,
+        "text": "Offline import processed all 48 sample records.\nMira will test duplicate filenames by 2026-12-01.",
+        "truncated": false
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 13,
+    "type": "step_started",
+    "payload": {
+      "step": 4
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 14,
+    "type": "tool_called",
+    "payload": {
+      "step": 4,
+      "callId": "call_4",
+      "name": "propose_draft",
+      "args": {
+        "report": "# 本周进展\n已完成导入。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\n继续验证。[notes.md:L3]",
+        "actions": []
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 15,
+    "type": "tool_result",
+    "payload": {
+      "step": 4,
+      "callId": "call_4",
       "name": "propose_draft",
       "ok": true,
       "result": {
@@ -156,10 +201,10 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 13,
+    "sequence": 16,
     "type": "draft_proposed",
     "payload": {
-      "step": 3,
+      "step": 4,
       "report": "# 本周进展\n已完成导入。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\n继续验证。[notes.md:L3]",
       "actions": []
     },
@@ -167,7 +212,7 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 14,
+    "sequence": 17,
     "type": "task_status_changed",
     "payload": {
       "previousStatus": "RUNNING",

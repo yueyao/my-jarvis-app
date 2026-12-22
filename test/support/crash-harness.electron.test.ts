@@ -78,6 +78,7 @@ test('a normal host can run a new task on the database a crashed host left behin
       createMockProvider({
         steps: [
           { kind: 'tool_call', name: 'submit_plan', args: { steps: ['查找项目进展', '整理周报'] } },
+          { kind: 'tool_call', name: 'read_chunk', args: { path: 'notes.md', start: 2, end: 3 } },
           {
             kind: 'tool_call',
             name: 'propose_draft',
