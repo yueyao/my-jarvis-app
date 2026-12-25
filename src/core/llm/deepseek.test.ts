@@ -199,17 +199,24 @@ test('reports a stream that ends before [DONE] as a network error', async (t) =>
   assert.equal(events.length, 2)
 })
 
-test('times out when the server goes silent', async (t) => {
-  // The idle timeout must stay well above the time the fake server needs to write its
-  // chunks, or a busy machine can time out before the last chunk arrives. 300ms is
-  // still short enough to keep the test fast.
-  for (const afterChunks of [0, 3]) {
-    const { provider } = await withFake(t, { kind: 'stall', afterChunks }, 300)
-    const { events, error } = await collect(provider.stream(question))
-    assert.equal(error?.code, 'timeout', `after ${afterChunks} chunks`)
-    // Two reasoning deltas arrive before the silence; the third chunk is a comment.
-    assert.equal(events.length, afterChunks === 0 ? 0 : 2)
-  }
+test('times out before any response bytes arrive', async (t) => {
+  const { provider } = await withFake(t, { kind: 'stall', afterChunks: 0 }, 100)
+  const { events, error } = await collect(provider.stream(question))
+  assert.equal(error?.code, 'timeout')
+  assert.deepEqual(events, [])
+})
+
+test('times out after two streamed deltas', { timeout: 10000 }, async (t) => {
+  const { provider } = await withFake(t, { kind: 'stall', afterChunks: 3 }, 5000)
+  // Start counting silence only after the client has consumed both deltas.
+  // The middle SSE chunk is a comment. CI scheduling cannot use up virtual time.
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const stream = provider.stream(question)[Symbol.asyncIterator]()
+  assert.deepEqual((await stream.next()).value, { type: 'reasoning', text: '先看' })
+  assert.deepEqual((await stream.next()).value, { type: 'reasoning', text: '资料。' })
+  const next = stream.next()
+  t.mock.timers.tick(5000)
+  await assert.rejects(next, { code: 'timeout' })
 })
 
 test('cancels mid-stream when the caller aborts', async (t) => {

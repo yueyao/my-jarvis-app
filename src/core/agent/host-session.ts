@@ -1,6 +1,6 @@
 import type { HostErrorCode, HostMessage, HostRequest } from '../../shared/host-protocol.ts'
 import { hostProtocolVersion } from '../../shared/host-protocol.ts'
-import { createDeepSeekProvider } from '../llm/deepseek.ts'
+import type { TemplateId } from '../../shared/agent-templates.ts'
 import type { Provider } from '../llm/provider.ts'
 import type { createTaskRepository } from '../storage/task-repo.ts'
 import { runTask } from './run-task.ts'
@@ -25,7 +25,7 @@ export interface HostSessionOptions {
   tasks: ReturnType<typeof createTaskRepository>
   emit(message: HostMessage): void
   /** Builds the model provider for a run; tests inject the scripted one. */
-  provider?: (apiKey: string) => Provider
+  provider: (apiKey: string, template: TemplateId) => Provider
   toolGuide?: string
 }
 
@@ -42,7 +42,6 @@ function outcomeOf(kind: RunKind): 'awaiting_approval' | 'failed' | 'cancelled' 
  * can refresh the timeline without polling.
  */
 export function createHostSession(options: HostSessionOptions) {
-  const provider = options.provider ?? ((apiKey: string) => createDeepSeekProvider({ apiKey }))
   let active: { taskId: string; controller: AbortController } | null = null
 
   function fail(code: HostErrorCode, taskId?: string): void {
@@ -63,7 +62,7 @@ export function createHostSession(options: HostSessionOptions) {
     try {
       const result = await runTask({
         tasks: options.tasks,
-        provider: provider(request.apiKey),
+        provider: options.provider(request.apiKey, request.template),
         workspace: request.workspace,
         taskId: request.taskId,
         systemPrompt: systemPromptFor(request.template, options.toolGuide ?? defaultToolGuide),

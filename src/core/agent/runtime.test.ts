@@ -80,13 +80,14 @@ test('stops at max_steps when the model never proposes a draft', async () => {
   })
 })
 
-test('stops with step_timeout when a tool never settles', async () => {
+test('stops with step_timeout when a tool never settles', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const provider = createMockProvider({
     steps: [{ kind: 'tool_call', name: 'search_docs', args: { query: 'x' } }]
   })
   const result = await run(provider, {
     executeTool: () => {
-      // Never returns; the loop's deadline must win.
+      t.mock.timers.tick(20)
       return new Promise<ToolExecution>(() => undefined)
     },
     limits: { stepTimeoutMs: 20 }

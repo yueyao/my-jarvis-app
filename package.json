@@ -19,10 +19,12 @@
     "typecheck": "vue-tsc --noEmit && tsc -p tsconfig.shared.json",
     "test": "node scripts/ci/run-tests.mjs",
     "build": "npm run typecheck && electron-vite build",
-    "pack:mac": "npm run build && electron-builder --mac --dir",
+    "pack:mac": "npm run build && electron-builder --mac --dir && node scripts/ci/check-release-build.mjs",
+    "pack:test": "npm run typecheck && electron-vite build --mode jarvis-test --outDir dist/test-out && electron-builder --mac --dir --config scripts/ci/test-builder.mjs && node scripts/ci/check-release-build.mjs --test",
     "deepseek:cli": "node --env-file-if-exists=.env scripts/dev/deepseek-cli.ts",
     "record:deepseek": "node --env-file-if-exists=.env scripts/dev/deepseek-cli.ts --record",
     "test:packaged": "node scripts/ci/verify-packaged.mjs",
+    "test:timeline": "node scripts/ci/check-release-build.mjs --test && node test/support/verify-timeline.ts",
     "format:check": "prettier --check \"src/**/*.{ts,js,vue,html}\" \"eval/**/*.ts\" \"test/**/*.ts\" \"scripts/**/*.{mjs,ts,json}\" \"*.{mjs,ts,json}\" \".prettierrc.json\" \".github/**/*.{yaml,yml}\"",
     "lint": "eslint --max-warnings=0 .",
     "test:coverage": "node scripts/ci/run-tests.mjs --coverage",
@@ -38,6 +40,7 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
+    "@electron/asar": "3.4.1",
     "@electron/rebuild": "^4.0.0",
     "@eslint/js": "^10.0.1",
     "@types/better-sqlite3": "^7.6.13",
