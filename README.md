@@ -8,7 +8,7 @@
 
 | 阶段 | 周次 | 状态 |
 | --- | --- | --- |
-| 架构底座、模型接入与 Agent 运行时 | 第 1–4 周 | 第 1、2 周已完成。第 3、4 周已实现独立宿主、计划与草稿校验、任务时间线，验收进行中 |
+| 架构底座、模型接入与 Agent 运行时 | 第 1–4 周 | 已实现独立宿主、两种任务模板、计划与草稿校验和引用回放。[查看双模板录屏](./docs/devlog/media/0004-timeline.mp4) |
 | 检索、审批、恢复与评测 | 第 5–8 周 | 未开始 |
 | 任务型 Agent 做深与轻量发布 | 第 9–12 周 | 未开始 |
 | Personal Agent 能力：记忆、定时任务、Skills 与 MCP | 第 13–15 周 | 未开始 |
@@ -37,7 +37,7 @@
 | 模型接入 | 用户自带 DeepSeek API Key，Provider 接口支持 SSE 流式输出、中途取消和 9 类错误码。Key 经 `safeStorage` 加密保存，首次发送前按工作区征求同意。 |
 | 检索与引用 | 当前按行检索 Markdown、TXT。计划加入 SQLite FTS5 增量索引和 PDF 页码。 |
 | 审批与写入 | 计划在审批后由主进程重新校验工作区路径，通过临时文件和原子重命名写入。 |
-| 测试与评测 | 每个 PR 用模拟模型做确定性测试；真实模型的评测每周运行，报告达标率与稳定性。 |
+| 测试与评测 | 每个 PR 用模拟模型验证两个模板。真实模型单独手动评测，定期评测计划在第 8 周启用。 |
 
 详见[架构](./docs/architecture.md)和[测试策略](./docs/testing.md)。
 
@@ -64,8 +64,10 @@ npm run dev
 | `npm test` | 运行 Node 与 Electron 测试套件 |
 | `npm run test:coverage` | 带覆盖率运行测试；之后用 `npm run check:coverage -- main` 检查改动行覆盖率 |
 | `npm run build` | 类型检查并构建主进程、preload 和渲染进程 |
-| `npm run pack:mac` | 打出当前架构的 `.app`，用于本地验证 |
-| `npm run test:packaged` | 启动打包后的应用，验证工作区重启后仍在；截图保存在 `dist/verification/` |
+| `npm run pack:mac` | 打包发布版，检查归档中没有测试替身 |
+| `npm run test:packaged` | 验证发布版的工作区持久化、宿主被强制终止后的窗口和 IPC |
+| `npm run pack:test` | 构建独立的 My Jarvis Test，检查其中只含脚本化模型 |
+| `npm run test:timeline` | 启动测试包，验证两种模板的任务提交、计划、工具、引用和重启回放。截图保存在 `dist/verification/` |
 | `node test/support/verify-history.ts` | 打包后用临时配置检查未授权提交与合成事件回放，截图见 `dist/verification/meeting-evidence.png` |
 | `npm run deepseek:cli` | 用本机 Key 调通一次真实 DeepSeek 工具调用往返（配置见 `.env.example`） |
 | `npm run record:deepseek` | 同上，并把响应清洗后保存为回放夹具 |
@@ -90,7 +92,7 @@ npm run dev
 所有改动通过 PR 合入 `main`，`static` 和 `verify-pr` 两项检查都通过后才能合并：
 
 - **`static`**（Ubuntu）：格式、Lint 与类型检查，约 20 秒。
-- **`verify-pr`**（macOS）：密钥扫描、生产依赖审计、全部测试与改动行覆盖率（至少 80%）、打包，以及打包后的冒烟测试。
+- **`verify-pr`**（macOS）：密钥扫描、生产依赖审计、全部测试与改动行覆盖率（至少 80%）、发布和测试包隔离检查、桌面冒烟测试及双模板时间线回放。
 
 同一个 PR 有新推送时，尚未完成的旧运行会被取消。[桌面验收工作流](./.github/workflows/ci-holdout.yml)
 

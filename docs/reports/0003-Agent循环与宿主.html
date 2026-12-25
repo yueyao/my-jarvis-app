@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>周报 0003｜Agent循环与宿主</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1d1d1f;
+        --muted: #6b6b70;
+        --line: #e3e3e8;
+        --accent: #0b5cad;
+        --ok: #1a7f37;
+        --warn: #9a6700;
+        --bad: #b42318;
+        --code-bg: #f5f5f7;
+        --card: #fafafc;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111113;
+          --fg: #ececf1;
+          --muted: #9a9aa2;
+          --line: #2b2b31;
+          --accent: #6cb0ff;
+          --ok: #4ac26b;
+          --warn: #d4a72c;
+          --bad: #ff7b72;
+          --code-bg: #1b1b20;
+          --card: #17171b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 40px 20px 80px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.75 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Hiragino Sans GB',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.3;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 44px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 17px;
+        margin: 26px 0 8px;
+      }
+      p,
+      li {
+        margin: 8px 0;
+      }
+      .subtitle {
+        color: var(--muted);
+        margin: 0 0 24px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 14px 0;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        background: var(--card);
+        font-weight: 600;
+      }
+      code {
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 13.5px;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .card .k {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card .v {
+        font-size: 24px;
+        font-weight: 650;
+        margin-top: 2px;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      blockquote {
+        margin: 14px 0;
+        padding: 10px 16px;
+        border-left: 3px solid var(--accent);
+        background: var(--card);
+        color: var(--muted);
+      }
+      .file-list {
+        font-size: 14px;
+      }
+      .file-list li {
+        margin: 4px 0;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        margin-left: 6px;
+      }
+      footer {
+        margin-top: 56px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>周报 0003｜Agent循环与宿主</h1>
+      <p class="subtitle">
+        第 3 周 · 2026-12-07 至 12-25 · v0.0.1 ·
+        <a href="../devlog/0003-Agent循环与宿主.md">Devlog 0003</a>
+      </p>
+      <div class="cards">
+        <div class="card">
+          <div class="k">本周提交</div>
+          <div class="v">5</div>
+        </div>
+        <div class="card">
+          <div class="k">通过的测试</div>
+          <div class="v">131 / 131</div>
+        </div>
+        <div class="card">
+          <div class="k">改动行覆盖率</div>
+          <div class="v">97.8%</div>
+        </div>
+        <div class="card">
+          <div class="k">路线图周次</div>
+          <div class="v">3 / 15</div>
+        </div>
+      </div>
+      <h2>1. 本周结论</h2>
+      <p>
+        Agent
+        可以在授权范围内读取文本并生成草稿。任务事件会按序保存，超过步数、单步时限或预算时运行结束。强制退出宿主后，原窗口仍能查询工作区。中断任务的自动恢复安排在第
+        7 周。
+      </p>
+      <h2>2. 交付清单</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>类别</th>
+            <th>交付内容</th>
+            <th>验证方式</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>功能</td>
+            <td>独立宿主、4 种工具、3 类预算与时限</td>
+            <td>工具契约、运行时快照和打包验证</td>
+          </tr>
+          <tr>
+            <td>测试设施</td>
+            <td>T3 脚本化模型、T4 事件快照、T5 工作区副本、T6 崩溃注入</td>
+            <td>在第 5 条事件后结束子进程，重开数据库核对记录</td>
+          </tr>
+          <tr>
+            <td>文档</td>
+            <td>ADR-0003 采纳独立宿主方案，更新架构图</td>
+            <td><a href="../adr/0003-Agent运行时进程隔离.md">查阅决策</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>3. 代码变更</h2>
+      <p>
+        <a href="https://github.com/yueyao/my-jarvis-app/compare/a2a7c35...3702c65"
+          >a2a7c35..3702c65</a
+        >
+        · 43 files changed, 3015 insertions(+), 100
+        deletions(-)。统计截至该范围末次提交，后补的开发日志、录屏与周报另计。
+      </p>
+      <pre><code>3702c65 Merge pull request #11 from yueyao/feat/agent-runtime-core
+554e3a2 Merge pull request #12 from yueyao/feat/agent-host
+6c51a83 feat: run the Agent in a utilityProcess host with a versioned protocol
+ed4e211 fix: stop treating a broken host as a provider error
+899ee67 feat: add the bounded Agent loop, four workspace tools and runtime test harness</code></pre>
+      <details>
+        <summary>docs/ · 3 个文件 · 架构、测试策略与 ADR</summary>
+        <ul class="file-list">
+          <li>修改 adr/<wbr />0003-<wbr />Agent运行时进程隔离.<wbr />md</li>
+          <li>修改 architecture.<wbr />md</li>
+          <li>修改 testing.<wbr />md</li>
+        </ul>
+      </details>
+      <details>
+        <summary>scripts/ci/ · 2 个文件 · 打包与验收脚本</summary>
+        <ul class="file-list">
+          <li>修改 run-<wbr />tests.<wbr />mjs</li>
+          <li>修改 verify-<wbr />packaged.<wbr />mjs</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/core/agent/ · 6 个文件 · 模型调用、计划与运行护栏</summary>
+        <ul class="file-list">
+          <li>新增 host-<wbr />session.<wbr />ts</li>
+          <li>新增 host-<wbr />supervisor.<wbr />test.<wbr />ts</li>
+          <li>新增 host-<wbr />supervisor.<wbr />ts</li>
+          <li>新增 run-<wbr />task.<wbr />ts</li>
+          <li>新增 runtime.<wbr />test.<wbr />ts</li>
+          <li>修改 runtime.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/core/llm/ · 2 个文件 · 模型适配与测试</summary>
+        <ul class="file-list">
+          <li>新增 mock-<wbr />provider.<wbr />test.<wbr />ts</li>
+          <li>修改 mock-<wbr />provider.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/core/storage/ · 8 个文件 · 任务仓储、事件和数据库迁移</summary>
+        <ul class="file-list">
+          <li>新增 concurrency.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>修改 db.<wbr />ts</li>
+          <li>新增 host-<wbr />session.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>
+            新增 run-<wbr />task.<wbr />electron.<wbr />test.<wbr />max-<wbr />steps.<wbr />events.<wbr />json
+          </li>
+          <li>
+            新增 run-<wbr />task.<wbr />electron.<wbr />test.<wbr />tool-<wbr />round-<wbr />trip.<wbr />events.<wbr />json
+          </li>
+          <li>新增 run-<wbr />task.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>新增 task-<wbr />events.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>修改 task-<wbr />repo.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/core/tools/ · 7 个文件 · 工作区工具和输入输出契约</summary>
+        <ul class="file-list">
+          <li>新增 contracts.<wbr />ts</li>
+          <li>修改 list-<wbr />files.<wbr />ts</li>
+          <li>修改 propose-<wbr />draft.<wbr />ts</li>
+          <li>修改 read-<wbr />chunk.<wbr />ts</li>
+          <li>修改 registry.<wbr />ts</li>
+          <li>修改 search-<wbr />docs.<wbr />ts</li>
+          <li>新增 tools.<wbr />test.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/main/ · 6 个文件 · 宿主启动、IPC 和主进程校验</summary>
+        <ul class="file-list">
+          <li>新增 agent-<wbr />host/<wbr />entry.<wbr />ts</li>
+          <li>新增 agent-<wbr />host/<wbr />launch.<wbr />ts</li>
+          <li>修改 index.<wbr />ts</li>
+          <li>新增 module-<wbr />path.<wbr />d.<wbr />ts</li>
+          <li>修改 security/<wbr />log-<wbr />sanitizer.<wbr />test.<wbr />ts</li>
+          <li>修改 security/<wbr />log-<wbr />sanitizer.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/shared/ · 4 个文件 · 事件、消息与引用结构</summary>
+        <ul class="file-list">
+          <li>新增 agent-<wbr />events.<wbr />test.<wbr />ts</li>
+          <li>新增 agent-<wbr />events.<wbr />ts</li>
+          <li>新增 citations.<wbr />ts</li>
+          <li>新增 host-<wbr />protocol.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>test/support/ · 5 个文件 · 合成场景与进程验证</summary>
+        <ul class="file-list">
+          <li>新增 crash-<wbr />harness.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>新增 crash-<wbr />host.<wbr />ts</li>
+          <li>新增 event-<wbr />snapshot.<wbr />ts</li>
+          <li>新增 sqlite-<wbr />lock-<wbr />holder.<wbr />ts</li>
+          <li>新增 workspace-<wbr />fixture.<wbr />ts</li>
+        </ul>
+      </details>
+
+      <h2>4. 测试与质量门禁</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>检查</th>
+            <th>命令或来源</th>
+            <th>实际结果</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>静态</td>
+            <td><code>npm run check</code></td>
+            <td><strong class="ok">格式、Lint、类型通过</strong></td>
+          </tr>
+          <tr>
+            <td>本机测试</td>
+            <td><code>npm test</code></td>
+            <td><strong class="ok">Node 99 + Electron 32，无跳过</strong></td>
+          </tr>
+          <tr>
+            <td>覆盖率</td>
+            <td><code>npm run test:coverage</code></td>
+            <td><span class="warn">本机复验遇到流式超时竞态。PR 运行通过</span></td>
+          </tr>
+          <tr>
+            <td>改动行</td>
+            <td>
+              <code>npm run check:coverage -<wbr />-<wbr /> a2a7c35</code>
+            </td>
+            <td><strong class="ok">PR #11 实测 400/409</strong></td>
+          </tr>
+          <tr>
+            <td>打包与退出</td>
+            <td><code>npm run pack:mac &amp;&amp; npm run test:packaged</code></td>
+            <td><strong class="ok">在 3702c65 验证工作区重启和宿主被终止后的 IPC</strong></td>
+          </tr>
+          <tr>
+            <td>远端</td>
+            <td><code>gh pr view 11</code></td>
+            <td><strong class="ok">static 24 秒，verify-pr 99 秒</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        L1 单元 49，L2 存储与 IPC 26，L3 模型接口 17，L4 运行时与工具 26，L5 宿主与进程 13。L6
+        打包场景另计。
+      </p>
+      <h2>5. 验收对照</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>路线图验收项</th>
+            <th>依据</th>
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>状态与事件同步</td>
+            <td>快照核对多轮任务和步数上限，仓储测试核对写入失败回滚</td>
+            <td><strong class="ok">通过</strong></td>
+          </tr>
+          <tr>
+            <td>宿主被终止后主进程仍可用</td>
+            <td>终止宿主后从原窗口读取已保存的授权目录</td>
+            <td><strong class="ok">通过</strong></td>
+          </tr>
+          <tr>
+            <td>L4 全部通过</td>
+            <td>26 项运行时、工具及模拟模型测试全部通过</td>
+            <td><strong class="ok">通过</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>6. 决策与遗留</h2>
+      <h3>本周决策</h3>
+      <ul>
+        <li>宿主使用独立进程和 SQLite 连接，主进程负责窗口、授权和密钥。</li>
+        <li>运行时将模型错误与写库故障分开，避免数据库故障触发后续模型调用。</li>
+      </ul>
+      <h3>遗留问题</h3>
+      <ul>
+        <li>
+          旧版流式测试的 50 毫秒阈值可能先于数据到达。第 4 周拆分首字节与流中静默，并引入模拟时钟。
+        </li>
+        <li>
+          <a href="https://github.com/yueyao/my-jarvis-app/actions/runs/51743528166"
+            >主线合并后检查</a
+          >因 GitHub 未分配到 macOS 运行机取消，未执行测试。
+        </li>
+      </ul>
+      <h2>7. 下周计划</h2>
+      <ul>
+        <li>校验两类模板和计划结构。</li>
+        <li>用事件构建时间线，验证发布包与测试包隔离。</li>
+      </ul>
+      <h2>8. AI 协作记录</h2>
+      <ul>
+        <li>AI 补录提交和数据，复验 3702c65 的 npm run check、打包与宿主终止。</li>
+        <li>维护者确认 PR #11 已合并。历史代码未逐项记录分工。</li>
+        <li>PR 冒烟脚本来自基线，新增的宿主终止场景另在本机验证。未查到人工否决的提案。</li>
+      </ul>
+      <footer>
+        数据范围为 <code>a2a7c35..3702c65</code>。提交与文件清单来自 git log --oneline 和 git diff
+        --stat、--name-status。测试取自上表命令与<a
+          href="https://github.com/yueyao/my-jarvis-app/actions/runs/48954341159"
+          >PR #11 检查日志</a
+        >。<a href="../roadmap.md">查看路线图</a>
+      </footer>
+    </main>
+  </body>
+</html>
