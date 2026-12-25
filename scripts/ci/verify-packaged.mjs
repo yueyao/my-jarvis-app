@@ -48,6 +48,33 @@ try {
   )
   await reopened.screenshot({ path: join(evidence, '02-reopened.png') })
   console.log('Packaged app restored the workspace after restarting with the same profile.')
+
+  // ADR-0003: main pre-warms the Agent host as a utilityProcess. Find it, kill it from
+  // outside the app, and check that the window and IPC keep working.
+  const findHost = () =>
+    app.evaluate(({ app: electronApp }) =>
+      electronApp
+        .getAppMetrics()
+        // fork()'s serviceName option is reported as the metric's name.
+        .find((metric) => metric.type === 'Utility' && metric.name === 'My Jarvis Agent Host')
+    )
+  let host
+  for (let attempt = 0; attempt < 50 && !host; attempt += 1) {
+    host = await findHost()
+    if (!host) await new Promise((done) => setTimeout(done, 200))
+  }
+  assert.ok(host, 'The packaged app did not start the Agent host')
+  process.kill(host.pid, 'SIGKILL')
+  for (let attempt = 0; attempt < 50 && (await findHost()); attempt += 1) {
+    await new Promise((done) => setTimeout(done, 200))
+  }
+  assert.equal(await findHost(), undefined, 'The Agent host is still running after SIGKILL')
+  assert.deepEqual(
+    (await reopened.evaluate(() => window.jarvisApi.listWorkspaces())).map((entry) => entry.path),
+    [workspace]
+  )
+  await reopened.screenshot({ path: join(evidence, '03-after-host-kill.png') })
+  console.log('Packaged app started the Agent host and stayed usable after it was killed.')
 } catch (error) {
   await app
     ?.windows()[0]

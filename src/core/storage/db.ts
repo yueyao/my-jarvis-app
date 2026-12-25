@@ -103,8 +103,12 @@ export function migrate(db: Database.Database, steps: readonly Migration[] = mig
   }).immediate()
 }
 
+// Main and the Agent host each hold a connection (ADR-0003). WAL lets readers run
+// beside the writer; the busy timeout makes a second writer wait instead of failing.
+export const busyTimeoutMs = 5_000
+
 export function openDatabase(filename: string): Database.Database {
-  const db = new Database(filename)
+  const db = new Database(filename, { timeout: busyTimeoutMs })
   try {
     db.pragma('journal_mode = WAL')
     db.pragma('foreign_keys = ON')
