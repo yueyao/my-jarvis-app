@@ -1,0 +1,331 @@
+[
+  {
+    "taskId": "<id-1>",
+    "sequence": 1,
+    "type": "task_created",
+    "payload": {
+      "status": "PENDING",
+      "template": "meeting_followup",
+      "request": "整理 Sundial 会议跟进"
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 2,
+    "type": "task_status_changed",
+    "payload": {
+      "previousStatus": "PENDING",
+      "status": "RUNNING"
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 3,
+    "type": "step_started",
+    "payload": {
+      "step": 1
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 4,
+    "type": "tool_called",
+    "payload": {
+      "step": 1,
+      "callId": "call_1",
+      "name": "submit_plan",
+      "args": {
+        "steps": [
+          "核对会议纪要",
+          "整理行动项"
+        ]
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 5,
+    "type": "plan_created",
+    "payload": {
+      "steps": [
+        "核对会议纪要",
+        "整理行动项"
+      ]
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 6,
+    "type": "tool_result",
+    "payload": {
+      "step": 1,
+      "callId": "call_1",
+      "name": "submit_plan",
+      "ok": true,
+      "result": {
+        "accepted": true
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 7,
+    "type": "step_started",
+    "payload": {
+      "step": 2
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 8,
+    "type": "tool_called",
+    "payload": {
+      "step": 2,
+      "callId": "call_2",
+      "name": "search_docs",
+      "args": {
+        "query": "approved"
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 9,
+    "type": "tool_result",
+    "payload": {
+      "step": 2,
+      "callId": "call_2",
+      "name": "search_docs",
+      "ok": true,
+      "result": {
+        "matches": [
+          {
+            "path": "notes.md",
+            "line": 2,
+            "text": "The group approved a two-day test window."
+          }
+        ],
+        "unsupported": [],
+        "truncated": false
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 10,
+    "type": "step_started",
+    "payload": {
+      "step": 3
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 11,
+    "type": "tool_called",
+    "payload": {
+      "step": 3,
+      "callId": "call_3",
+      "name": "propose_draft",
+      "args": {
+        "report": "# 决议\n批准两天测试。[notes.md:L2]\n# 行动项\n预订实验室。[notes.md:L3]\n# 待确认\n传感器采购仍待确认。[notes.md:L4]",
+        "actions": [
+          {
+            "task": "预订实验室 [notes.md:L3]",
+            "owner": "Casey",
+            "due": "2026-11-30"
+          }
+        ]
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 12,
+    "type": "tool_result",
+    "payload": {
+      "step": 3,
+      "callId": "call_3",
+      "name": "propose_draft",
+      "ok": false,
+      "error": {
+        "code": "invalid_argument",
+        "message": "Draft rejected. 缺少引用原文 [notes.md:L3]，请先读取对应内容或更正引用。\n缺少引用原文 [notes.md:L4]，请先读取对应内容或更正引用。\nFix every issue and call propose_draft again."
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 13,
+    "type": "step_started",
+    "payload": {
+      "step": 4
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 14,
+    "type": "tool_called",
+    "payload": {
+      "step": 4,
+      "callId": "call_4",
+      "name": "read_chunk",
+      "args": {
+        "path": "notes.md",
+        "start": 3,
+        "end": 4
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 15,
+    "type": "tool_result",
+    "payload": {
+      "step": 4,
+      "callId": "call_4",
+      "name": "read_chunk",
+      "ok": true,
+      "result": {
+        "supported": true,
+        "path": "notes.md",
+        "start": 3,
+        "end": 4,
+        "text": "Casey will book the lab by 2026-11-30.\nBuying new sensors remains an open question.",
+        "truncated": false
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 16,
+    "type": "step_started",
+    "payload": {
+      "step": 5
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 17,
+    "type": "tool_called",
+    "payload": {
+      "step": 5,
+      "callId": "call_5",
+      "name": "propose_draft",
+      "args": {
+        "report": "# 决议\n批准两天测试。[notes.md:L2]\n# 行动项\n预订实验室。[notes.md:L3]\n# 待确认\n传感器采购仍待确认。[notes.md:L4]",
+        "actions": [
+          {
+            "task": "预订实验室 [notes.md:L3] [notes.md:L99]"
+          }
+        ]
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 18,
+    "type": "tool_result",
+    "payload": {
+      "step": 5,
+      "callId": "call_5",
+      "name": "propose_draft",
+      "ok": false,
+      "error": {
+        "code": "invalid_argument",
+        "message": "Draft rejected. 缺少引用原文 [notes.md:L99]，请先读取对应内容或更正引用。\nFix every issue and call propose_draft again."
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 19,
+    "type": "step_started",
+    "payload": {
+      "step": 6
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 20,
+    "type": "tool_called",
+    "payload": {
+      "step": 6,
+      "callId": "call_6",
+      "name": "propose_draft",
+      "args": {
+        "report": "# 决议\n批准两天测试。[notes.md:L2]\n# 行动项\n预订实验室。[notes.md:L3]\n# 待确认\n传感器采购仍待确认。[notes.md:L4]",
+        "actions": [
+          {
+            "task": "预订实验室 [notes.md:L3]",
+            "owner": "Casey",
+            "due": "2026-11-30"
+          }
+        ]
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 21,
+    "type": "tool_result",
+    "payload": {
+      "step": 6,
+      "callId": "call_6",
+      "name": "propose_draft",
+      "ok": true,
+      "result": {
+        "accepted": true,
+        "reportCharacters": 81,
+        "actionCount": 1
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 22,
+    "type": "draft_proposed",
+    "payload": {
+      "step": 6,
+      "report": "# 决议\n批准两天测试。[notes.md:L2]\n# 行动项\n预订实验室。[notes.md:L3]\n# 待确认\n传感器采购仍待确认。[notes.md:L4]",
+      "actions": [
+        {
+          "task": "预订实验室 [notes.md:L3]",
+          "owner": "Casey",
+          "due": "2026-11-30"
+        }
+      ]
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 23,
+    "type": "task_status_changed",
+    "payload": {
+      "previousStatus": "RUNNING",
+      "status": "AWAITING_APPROVAL"
+    },
+    "createdAt": "<time>"
+  }
+]

@@ -53,13 +53,13 @@
   - 系统钥匙串中可验证加密存储生效。
 - **产出**：按实际结果更新 ADR-0002，Devlog。
 
-### 第 3 周 · Agent 循环、工具与护栏
+### 第 3 周 · Agent 循环、工具与护栏（[已完成](./devlog/0003-Agent循环与宿主.md)）
 
 - **学**：Agent 循环、工具设计、运行时护栏、进程隔离。
 - **读**：s01、s02、s03；Building Effective Agents；H 第 2 讲。
 - **做**：
   1. 按 ADR-0003 在 utilityProcess 中实现 Agent 宿主，循环为计划 → 工具调用 → 观察 → 草稿。
-  2. 用 Zod 实现四类受控工具：`list_files`、`search_docs`、`read_chunk`、`propose_artifacts`。`propose_artifacts` 只提交草稿，不写盘。
+  2. 用 Zod 实现四类受控工具：`list_files`、`search_docs`、`read_chunk`、`propose_draft`。`propose_draft` 只提交草稿，不写盘。
   3. 锁定 `search_docs` 与 `read_chunk` 的契约：入参、出参与引用结构（相对路径、行或页、起止位置）。首版只支持 MD/TXT，按行读取并做子串匹配；PDF 返回结构化的「暂不支持」结果。第 5 周只替换实现，不改契约。
   4. 护栏：单任务最大步数、单步超时、总 token 预算。
   5. 在 `src/shared/` 用 Zod 定义事件与宿主消息的结构。
@@ -76,7 +76,7 @@
   - L4 测试 100% 通过。
 - **产出**：ADR-0003 补全状态机与护栏，状态改为 accepted；Devlog。
 
-### 第 4 周 · 计划、模板与可审计时间线
+### 第 4 周 · 计划、模板与可审计时间线（[验收记录](./devlog/0004-模板与时间线.md)）
 
 - **学**：结构化输出、计划校验、提示词与工具描述的设计。
 - **读**：JSON Output；Effective Context Engineering（系统提示与工具设计部分）；s03。

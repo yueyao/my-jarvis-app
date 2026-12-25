@@ -20,7 +20,7 @@
 | `src/core/`     | core、shared、Node、npm 包（electron 除外） | 业务内核：存储与迁移、Agent 运行时、工具、模型 Provider、索引、路径守卫与交付。 |
 | `src/main/`     | main、core、shared、任意包                  | 应用生命周期、窗口、IPC 处理器、密钥加密、日志脱敏、Agent 宿主管理。            |
 | `src/preload/`  | preload、shared、electron 桥接              | 用 `contextBridge` 暴露 `window.jarvisApi`。                                    |
-| `src/renderer/` | renderer、shared、vue、pinia、zod           | 界面。Pinia 只是 `task_events` 的投影，不是事实来源。                           |
+| `src/renderer/` | renderer、shared、vue、pinia、zod           | 界面。组合式函数从 `task_events` 重建时间线。                           |
 
 引用规则由 `scripts/ci/layer-imports.mjs` 在 lint 阶段强制执行。core 不依赖 Electron，因此 Eval CLI 和 Agent 宿主都直接调用同一套内核。Agent 宿主的进程选择见 [ADR-0003](./adr/0003-Agent运行时进程隔离.md)。
 
@@ -59,7 +59,9 @@ src/
 │   │   ├── run-task.ts        把一次运行写成 task_events 并推进任务状态
 │   │   ├── host-session.ts    宿主的一任务一会话：校验请求、驱动运行时、回报事件
 │   │   ├── host-supervisor.ts 主进程侧的宿主生命周期：拉起、握手、崩溃、重启
-│   │   ├── templates.ts       周报与会议跟进模板（占位，W4）
+│   │   ├── templates.ts       周报与会议跟进模板
+│   │   ├── plan.ts            计划校验与工具调用顺序
+│   │   ├── draft-check.ts     章节、行动项和已读取的引用校验
 │   │   └── verifier.ts        引用反查校验（占位，W5）
 │   ├── tools/                 契约（contracts.ts）、registry 与四类工具：list-files、search-docs、read-chunk、propose-draft
 │   ├── indexer/               分词、MD/TXT/PDF 提取、增量同步（占位，W5）
@@ -68,7 +70,7 @@ src/
 │       └── writer.ts          原子写入与幂等交付（占位，W6）
 ├── main/
 │   ├── index.ts               生命周期与窗口
-│   ├── ipc/                   workspace、settings、consent 已实现；task、approval 占位（W4、W6）
+│   ├── ipc/                   workspace、settings、consent、task 已实现，approval 占位（W6）
 │   ├── security/              ipc-guard、log-sanitizer、secret-store（均已实现）
 │   ├── workers/               索引 Worker（占位，W5）
 │   ├── agent-host/
@@ -79,12 +81,12 @@ src/
 └── renderer/
     ├── api/                   window.jarvisApi 包装
     ├── composables/           可在 Node 下测试的界面状态逻辑
-    ├── stores/                Pinia，task_events 的投影（占位，W4）
-    ├── components/            时间线、引用抽屉、审批、隐私告知（占位，W2–W6）
+    ├── stores/                预留的 Pinia 状态层，时间线投影在 composables/timeline.ts
+    ├── components/            时间线、引用原文、密钥设置、隐私告知，审批占位（W6）
     └── views/                 页面
 
 eval/                          评测用例与 Eval CLI，见 eval/README.md
 scripts/ci/                    测试运行器、覆盖率、分层规则、AI 补丁检查、打包冒烟测试
-test/support/                  测试专用辅助代码，不进入应用构建（第 2 周起）
+test/support/                  测试辅助代码，网络拦截和模拟场景仅随测试包构建
 docs/                          路线图、测试策略、架构、ADR、Devlog
 ```

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
+import type { TemplateId } from '../../shared/agent-templates'
 import type { Task, TaskEvent, TaskStatus } from '../../shared/domain-types'
 
 const transitions: Record<TaskStatus, readonly TaskStatus[]> = {
@@ -16,11 +17,15 @@ const transitions: Record<TaskStatus, readonly TaskStatus[]> = {
 type StoredEvent = Omit<TaskEvent, 'payload'> & { payload: string }
 
 export function createTaskRepository(db: Database.Database) {
-  const taskColumns = 'id, workspace_id AS workspaceId, status, created_at AS createdAt'
+  const taskColumns =
+    'id, workspace_id AS workspaceId, status, template, request, created_at AS createdAt'
   const find = db.prepare<[string], Task>(`SELECT ${taskColumns} FROM tasks WHERE id = ?`)
-  const insert = db.prepare<[string, string, string], Task>(`
-    INSERT INTO tasks (id, workspace_id, created_at) VALUES (?, ?, ?)
+  const insert = db.prepare<[string, string, string, string, string], Task>(`
+    INSERT INTO tasks (id, workspace_id, template, request, created_at) VALUES (?, ?, ?, ?, ?)
     RETURNING ${taskColumns}
+  `)
+  const listByWorkspace = db.prepare<[string], Task>(`
+    SELECT ${taskColumns} FROM tasks WHERE workspace_id = ? ORDER BY created_at DESC, id DESC
   `)
   const update = db.prepare<[TaskStatus, string], Task>(`
     UPDATE tasks SET status = ? WHERE id = ? RETURNING ${taskColumns}
@@ -34,12 +39,13 @@ export function createTaskRepository(db: Database.Database) {
     FROM task_events WHERE task_id = ? ORDER BY sequence
   `)
 
-  const create = db.transaction((workspaceId: string) => {
+  const create = db.transaction((workspaceId: string, template: TemplateId, request: string) => {
     const createdAt = new Date().toISOString()
     const id = randomUUID()
-    const task = insert.get(id, workspaceId, createdAt)
+    const task = insert.get(id, workspaceId, template, request, createdAt)
     if (!task) throw new Error('SQLite did not return the created task')
-    append.run(id, 'task_created', JSON.stringify({ status: task.status }), createdAt, id)
+    const payload = JSON.stringify({ status: task.status, template, request })
+    append.run(id, 'task_created', payload, createdAt, id)
     return task
   })
 
@@ -73,7 +79,15 @@ export function createTaskRepository(db: Database.Database) {
   })
 
   return {
-    create: (workspaceId: string) => create.immediate(workspaceId),
+    create: (workspaceId: string, template: TemplateId, request: string) =>
+      create.immediate(workspaceId, template, request),
+    listByWorkspace: (workspaceId: string) => listByWorkspace.all(workspaceId),
+    /** Template and request as stored with the task; needed to resume it. */
+    getRequest: (id: string): { template: TemplateId; request: string } => {
+      const task = find.get(id)
+      if (!task) throw new Error(`Unknown task: ${id}`)
+      return { template: task.template, request: task.request }
+    },
     get: (id: string) => find.get(id),
     listEvents: (id: string): TaskEvent[] =>
       events.all(id).map((event) => ({

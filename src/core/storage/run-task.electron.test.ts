@@ -10,6 +10,7 @@ import { createTaskRepository } from './task-repo.ts'
 import { createWorkspaceRepository } from './workspace-repo.ts'
 import { createEventSnapshot } from '../../../test/support/event-snapshot.ts'
 import { createWorkspaceFixture } from '../../../test/support/workspace-fixture.ts'
+import { packagedScripts } from '../../../test/support/packaged-scenarios.ts'
 
 const testFile = import.meta.filename
 
@@ -22,7 +23,7 @@ function withDatabase(context: { after: (fn: () => void) => void }, workspace: s
   })
   const saved = createWorkspaceRepository(db).save(workspace)
   const tasks = createTaskRepository(db)
-  const task = tasks.create(saved.id)
+  const task = tasks.create(saved.id, 'weekly_report', 'Summarize the workspace.')
   return { db, tasks, taskId: task.id }
 }
 
@@ -30,20 +31,7 @@ test('records a complete tool round trip as an ordered event stream', async (con
   const fixture = createWorkspaceFixture('01-orchard-weekly')
   context.after(() => fixture.remove())
   const { tasks, taskId } = withDatabase(context, fixture.path)
-  const provider = createMockProvider({
-    steps: [
-      { kind: 'tool_call', name: 'search_docs', args: { query: 'duplicate filenames' } },
-      { kind: 'tool_call', name: 'read_chunk', args: { path: 'notes.md', start: 2, end: 3 } },
-      {
-        kind: 'tool_call',
-        name: 'propose_draft',
-        args: {
-          report: 'Result: offline import processed 48 records.',
-          actions: [{ task: 'Test duplicate filenames', owner: 'Mira', due: '2026-12-01' }]
-        }
-      }
-    ]
-  })
+  const provider = createMockProvider(packagedScripts.weekly_report)
 
   const result = await runTask({
     tasks,
@@ -51,7 +39,8 @@ test('records a complete tool round trip as an ordered event stream', async (con
     workspace: fixture.path,
     taskId,
     systemPrompt: 'Draft a cited weekly report.',
-    userMessage: 'Summarize Orchard.'
+    userMessage: 'Summarize Orchard.',
+    template: 'weekly_report'
   })
 
   assert.equal(result.kind.kind, 'draft')
@@ -64,7 +53,10 @@ test('records a guard failure and moves the task to FAILED', async (context) => 
   context.after(() => fixture.remove())
   const { tasks, taskId } = withDatabase(context, fixture.path)
   const provider = createMockProvider({
-    steps: [{ kind: 'tool_call', name: 'list_files', args: {} }],
+    steps: [
+      { kind: 'tool_call', name: 'submit_plan', args: { steps: ['查找项目进展', '整理周报'] } },
+      { kind: 'tool_call', name: 'list_files', args: {} }
+    ],
     onExhausted: 'repeat-last'
   })
 
@@ -75,12 +67,70 @@ test('records a guard failure and moves the task to FAILED', async (context) => 
     taskId,
     systemPrompt: 'Draft a cited weekly report.',
     userMessage: 'Summarize Orchard.',
+    template: 'weekly_report',
     limits: { maxSteps: 2 }
   })
 
   assert.equal(result.kind.kind, 'failed')
   assert.equal(tasks.get(taskId)?.status, 'FAILED')
   createEventSnapshot(testFile, 'max-steps').compare(tasks.listEvents(taskId))
+})
+
+test('returns template issues to the model and accepts its corrected draft', async (context) => {
+  const fixture = createWorkspaceFixture('01-orchard-weekly')
+  context.after(() => fixture.remove())
+  const { tasks, taskId } = withDatabase(context, fixture.path)
+  const provider = createMockProvider({
+    steps: [
+      { kind: 'tool_call', name: 'submit_plan', args: { steps: ['查找项目进展', '整理周报'] } },
+      {
+        kind: 'tool_call',
+        name: 'propose_draft',
+        args: { report: 'Unstructured report', actions: [] }
+      },
+      { kind: 'tool_call', name: 'read_chunk', args: { path: 'notes.md', start: 2, end: 3 } },
+      {
+        kind: 'tool_call',
+        name: 'propose_draft',
+        args: {
+          report:
+            '# 本周进展\n已完成导入。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\n继续验证。[notes.md:L3]',
+          actions: []
+        }
+      }
+    ]
+  })
+
+  const result = await runTask({
+    tasks,
+    provider,
+    workspace: fixture.path,
+    taskId,
+    systemPrompt: 'Draft a cited weekly report.',
+    userMessage: 'Summarize Orchard.',
+    template: 'weekly_report'
+  })
+
+  assert.equal(result.kind.kind, 'draft')
+  assert.equal(tasks.get(taskId)?.status, 'AWAITING_APPROVAL')
+  const correction = provider.requests[2]?.messages.at(-1)
+  assert.ok(correction)
+  assert.match(correction.content, /missing_section|缺少章节/)
+  assert.doesNotMatch(correction.content, /"accepted":true/)
+  const results = tasks
+    .listEvents(taskId)
+    .filter(
+      (event) =>
+        event.type === 'tool_result' &&
+        (event.payload as { name?: string }).name === 'propose_draft'
+    )
+  assert.equal(results.length, 2)
+  const rejected = results[0]?.payload as { ok: boolean; error: { code: string } }
+  const accepted = results[1]?.payload as { result: { accepted: boolean } }
+  assert.equal(rejected.ok, false)
+  assert.equal(rejected.error.code, 'invalid_argument')
+  assert.equal(accepted.result.accepted, true)
+  createEventSnapshot(testFile, 'draft-correction').compare(tasks.listEvents(taskId))
 })
 
 test('reports each committed event sequence to the host', async (context) => {
@@ -139,4 +189,103 @@ test('fails the task and rethrows when an event cannot be recorded', async (cont
     tasks.listEvents(taskId).map((event) => event.type),
     ['task_created', 'task_status_changed', 'step_started', 'tool_called', 'task_status_changed']
   )
+})
+
+test('requires a valid plan before tools and records only the accepted plan', async (context) => {
+  const fixture = createWorkspaceFixture('01-orchard-weekly')
+  context.after(() => fixture.remove())
+  const { tasks, taskId } = withDatabase(context, fixture.path)
+  const plan = { steps: ['读取项目记录', '整理周报'] }
+  const provider = createMockProvider({
+    steps: [
+      { kind: 'tool_call', name: 'list_files', args: {} },
+      { kind: 'tool_call', name: 'submit_plan', args: { steps: [] } },
+      { kind: 'tool_call', name: 'submit_plan', args: plan },
+      { kind: 'tool_call', name: 'submit_plan', args: plan },
+      { kind: 'tool_call', name: 'read_chunk', args: { path: 'notes.md', start: 2, end: 3 } },
+      {
+        kind: 'tool_call',
+        name: 'propose_draft',
+        args: {
+          report:
+            '# 本周进展\n完成导入。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\n继续验证。[notes.md:L3]',
+          actions: []
+        }
+      }
+    ]
+  })
+  const result = await runTask({
+    tasks,
+    taskId,
+    workspace: fixture.path,
+    provider,
+    template: 'weekly_report',
+    systemPrompt: 'Draft a cited weekly report.',
+    userMessage: 'Summarize Orchard.'
+  })
+  const stream = tasks.listEvents(taskId)
+  assert.deepEqual(
+    stream.filter((event) => event.type === 'plan_created').map((event) => event.payload),
+    [plan]
+  )
+  assert.deepEqual(
+    stream
+      .filter((event) => event.type === 'tool_result')
+      .map((event) => (event.payload as { ok: boolean }).ok),
+    [false, false, true, false, true, true]
+  )
+  assert.equal(result.kind.kind, 'draft')
+  createEventSnapshot(testFile, 'plan-validation').compare(stream)
+})
+
+test('marks a task failed when the final draft event cannot be committed', async (context) => {
+  const { tasks, taskId, db } = withDatabase(context, '/synthetic/workspace')
+  db.exec(`CREATE TRIGGER reject_draft BEFORE INSERT ON task_events
+    WHEN NEW.type = 'draft_proposed' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END;`)
+  const provider = createMockProvider({
+    steps: [{ kind: 'tool_call', name: 'propose_draft', args: { report: 'Done', actions: [] } }]
+  })
+  await assert.rejects(
+    runTask({
+      tasks,
+      taskId,
+      provider,
+      workspace: '/synthetic/workspace',
+      systemPrompt: 'Draft.',
+      userMessage: 'Summarize.'
+    }),
+    /synthetic failure/
+  )
+  assert.equal(tasks.get(taskId)?.status, 'FAILED')
+  createEventSnapshot(testFile, 'draft-write-failure').compare(tasks.listEvents(taskId))
+})
+
+test('rejects unseen meeting citations until the model reads the missing evidence', async (context) => {
+  const fixture = createWorkspaceFixture('09-sundial-meeting')
+  context.after(() => fixture.remove())
+  const db = openDatabase(':memory:')
+  context.after(() => db.close())
+  const workspace = createWorkspaceRepository(db).save(fixture.path)
+  const tasks = createTaskRepository(db)
+  const task = tasks.create(workspace.id, 'meeting_followup', '整理 Sundial 会议跟进')
+  const provider = createMockProvider(packagedScripts.meeting_followup)
+  const result = await runTask({
+    tasks,
+    taskId: task.id,
+    workspace: fixture.path,
+    provider,
+    template: task.template,
+    systemPrompt: 'Prepare meeting minutes.',
+    userMessage: task.request
+  })
+  assert.equal(result.kind.kind, 'draft')
+  const first = provider.requests[3]?.messages.at(-1)?.content ?? ''
+  assert.match(first, /notes\.md:L3/)
+  assert.match(first, /notes\.md:L4/)
+  assert.doesNotMatch(first, /notes\.md:L2/)
+  assert.match(provider.requests[5]?.messages.at(-1)?.content ?? '', /notes\.md:L99/)
+  const stream = tasks.listEvents(task.id)
+  assert.equal(stream.filter((event) => event.type === 'draft_proposed').length, 1)
+  assert.equal(tasks.get(task.id)?.status, 'AWAITING_APPROVAL')
+  createEventSnapshot(testFile, 'meeting-evidence').compare(stream)
 })

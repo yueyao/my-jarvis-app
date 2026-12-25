@@ -14,6 +14,7 @@ export function readChunk(
   request: { path: string; start: number; end: number }
 ): ReadChunkOutput {
   const { start, end } = readChunkInput.parse(request)
+  if (end < start) throw new RangeError('read_chunk end must not precede start')
   const kind = fileKindFor(request.path)
   if (kind === null) {
     throw new RangeError('read_chunk only accepts Markdown, text or PDF files')
@@ -24,7 +25,7 @@ export function readChunk(
 
   const absolute = resolveWorkspacePath(workspace, request.path)
   const lines = readFileSync(absolute, 'utf8').split(/\r?\n/)
-  const clampedEnd = Math.min(end, start + maximumLines - 1)
+  const clampedEnd = Math.min(end, start + maximumLines - 1, lines.length)
   if (start > lines.length) throw new RangeError('read_chunk start is past the end of the file')
   const selected = lines.slice(start - 1, clampedEnd)
 

@@ -62,9 +62,9 @@ test('runs a multi-turn tool loop and returns the proposed draft', async () => {
   assert.deepEqual(seen, ['list_files', 'read_chunk', 'propose_draft'])
   assert.equal(result.kind, 'draft')
   assert.equal(provider.requests.length, 3)
-  // Every prior observation (list_files, read_chunk, propose_draft) is in the last turn.
+  // Only the first two tool results were available when the final turn began.
   const lastMessages = provider.requests[2]?.messages ?? []
-  assert.equal(lastMessages.filter((message) => message.role === 'tool').length, 3)
+  assert.equal(lastMessages.filter((message) => message.role === 'tool').length, 2)
 })
 
 test('stops at max_steps when the model never proposes a draft', async () => {
@@ -80,13 +80,14 @@ test('stops at max_steps when the model never proposes a draft', async () => {
   })
 })
 
-test('stops with step_timeout when a tool never settles', async () => {
+test('stops with step_timeout when a tool never settles', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const provider = createMockProvider({
     steps: [{ kind: 'tool_call', name: 'search_docs', args: { query: 'x' } }]
   })
   const result = await run(provider, {
     executeTool: () => {
-      // Never returns; the loop's deadline must win.
+      t.mock.timers.tick(20)
       return new Promise<ToolExecution>(() => undefined)
     },
     limits: { stepTimeoutMs: 20 }
@@ -164,4 +165,17 @@ test('exposes guard defaults that bound every run', () => {
   assert.ok(defaultLimits.stepTimeoutMs > 0)
   assert.ok(defaultLimits.tokenBudget > 0)
   assert.ok(defaultLimits.estimatedTokensPerStep < defaultLimits.tokenBudget)
+})
+
+test('preserves the provider assistant message for tool follow-ups without changing earlier requests', async () => {
+  const provider = createMockProvider({
+    steps: [
+      { kind: 'tool_call', name: 'list_files', args: {}, reasoning: 'synthetic-provider-field' },
+      { kind: 'error', code: 'network' }
+    ]
+  })
+  await run(provider)
+  assert.equal(provider.requests[0]?.messages.length, 2)
+  const prior = provider.requests[1]?.messages.find((message) => message.role === 'assistant')
+  assert.equal(prior?.reasoning, 'synthetic-provider-field')
 })
