@@ -1,11 +1,13 @@
 import { z } from 'zod'
 
-// Week 3 supports Markdown, plain text and PDF discovery. Only Markdown/TXT can be
-// searched and read by line; PDFs are listed but return a structured "unsupported"
-// result until the week 5 indexer supplies page extraction.
-
+// Text positions count lines. PDF positions count pages. Both start at one.
 export const textFileExtensions = ['.md', '.markdown', '.txt'] as const
 export const pdfFileExtensions = ['.pdf'] as const
+
+export interface RetrievalBudget {
+  characters: number
+  parts: number
+}
 
 export type FileKind = 'text' | 'pdf'
 

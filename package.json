@@ -21,6 +21,7 @@
     "build": "npm run typecheck && electron-vite build",
     "pack:mac": "npm run build && electron-builder --mac --dir && node scripts/ci/check-release-build.mjs",
     "pack:test": "npm run typecheck && electron-vite build --mode jarvis-test --outDir dist/test-out && electron-builder --mac --dir --config scripts/ci/test-builder.mjs && node scripts/ci/check-release-build.mjs --test",
+    "eval": "ELECTRON_RUN_AS_NODE=1 electron eval/run-eval.ts",
     "deepseek:cli": "node --env-file-if-exists=.env scripts/dev/deepseek-cli.ts",
     "record:deepseek": "node --env-file-if-exists=.env scripts/dev/deepseek-cli.ts --record",
     "test:packaged": "node scripts/ci/verify-packaged.mjs",

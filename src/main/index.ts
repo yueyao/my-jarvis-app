@@ -8,6 +8,7 @@ import { openDatabase } from '../core/storage/db'
 import { createWorkspaceRepository } from '../core/storage/workspace-repo'
 import { registerConsentIpc } from './ipc/consent.ipc'
 import { registerSettingsIpc } from './ipc/settings.ipc'
+import { registerSourceIpc } from './ipc/source.ipc'
 import { registerTaskIpc } from './ipc/task.ipc'
 import { launchAgentHost } from './agent-host/launch'
 import { registerWorkspaceIpc } from './ipc/workspace.ipc'
@@ -89,8 +90,10 @@ app
     )
     registerSettingsIpc(ipcMain, () => window, rendererUrl, secrets)
     registerConsentIpc(ipcMain, () => window, rendererUrl, consents)
+    const tasks = createTaskRepository(db)
+    registerSourceIpc(ipcMain, () => window, rendererUrl, tasks)
     registerTaskIpc(ipcMain, () => window, rendererUrl, {
-      tasks: createTaskRepository(db),
+      tasks,
       consents,
       host: agentHost,
       readApiKey: secrets.read,

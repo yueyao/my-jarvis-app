@@ -14,6 +14,7 @@ export interface JarvisApi {
   revokeConsent(workspaceId: string): Promise<ConsentStatus>
   listTasks(workspaceId: string): Promise<Task[]>
   createTask(request: CreateTaskInput): Promise<Task>
+  locateSource(request: { taskId: string; label: string }): Promise<SourcePreview>
   listTaskEvents(taskId: string): Promise<TaskEvent[]>
   startTask(taskId: string): Promise<void>
   events: {
@@ -26,4 +27,9 @@ export interface CreateTaskInput {
   workspaceId: string
   template: TemplateId
   request: string
+}
+
+export interface SourcePreview {
+  status: 'current' | 'changed' | 'missing'
+  rows: { position: number; selected: boolean; text: string }[]
 }

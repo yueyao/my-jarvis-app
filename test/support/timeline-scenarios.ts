@@ -23,13 +23,24 @@ export const scenarios = [
     quote: 'The group approved a two-day test window.',
     snapshot: 'meeting-evidence',
     corrections: 2
+  },
+  {
+    fixture: '08-fen-weekly',
+    template: 'weekly_report',
+    request: '整理 Fen 周报',
+    plan: '核对 Fen 简报',
+    action: 'Dara · 2026-12-03',
+    quote: 'Fen recorded 14 successful syncs. Dara will review retry timing by 2026-12-03.',
+    snapshot: 'pdf',
+    corrections: 0
   }
 ] as const
 export type Scenario = (typeof scenarios)[number]
 
 export function checkTimelineEvents(scenario: Scenario, events: TaskEvent[]) {
+  const test = scenario.snapshot === 'pdf' ? 'indexed-run' : 'run-task'
   const file = new URL(
-    `../../src/core/storage/run-task.electron.test.${scenario.snapshot}.events.json`,
+    `../../src/core/storage/${test}.electron.test.${scenario.snapshot}.events.json`,
     import.meta.url
   )
   assert.deepEqual(normalizeEvents(events), JSON.parse(readFileSync(file, 'utf8')))

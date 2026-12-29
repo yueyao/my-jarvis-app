@@ -3,6 +3,7 @@ import { join, relative, sep } from 'node:path'
 import { resolveWorkspacePath } from '../delivery/path-guard.ts'
 import { fileKindFor, listFilesOutput, type ListFilesOutput } from './contracts.ts'
 
+export const maximumFiles = 500
 const ignoredDirectories = new Set(['.git', 'node_modules', '.DS_Store'])
 
 function toWorkspaceRelative(workspace: string, path: string): string {
@@ -17,7 +18,7 @@ export function listFiles(
   workspace: string,
   options: { directory?: string; limit: number }
 ): ListFilesOutput {
-  const start = options.directory ? resolveWorkspacePath(workspace, options.directory) : workspace
+  const start = resolveWorkspacePath(workspace, options.directory || '.')
   if (!statSync(start).isDirectory()) {
     throw new RangeError('list_files expects a directory')
   }
@@ -44,6 +45,7 @@ function walk(
         pending.push(absolute)
         continue
       }
+      if (!entry.isFile()) continue
       const kind = fileKindFor(entry.name)
       if (kind) found.push({ path: toWorkspaceRelative(options.workspace, absolute), kind })
     }

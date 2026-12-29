@@ -1,6 +1,5 @@
 import { planSchema } from '../../shared/agent-events.ts'
 import type { ToolDefinition } from '../llm/provider.ts'
-import type { createToolRegistry } from '../tools/registry.ts'
 import type { ToolExecution } from './runtime.ts'
 
 const submitPlan: ToolDefinition = {
@@ -16,13 +15,16 @@ function invalid(message: string): ToolExecution {
 
 // Planning is a runtime operation. It grants no additional workspace access.
 export function withPlan(
-  registry: ReturnType<typeof createToolRegistry>,
+  registry: {
+    definitions: ToolDefinition[]
+    execute(name: string, input: unknown): ToolExecution | Promise<ToolExecution>
+  },
   record: (plan: { steps: string[] }) => void
 ) {
   let accepted = false
   return {
     definitions: [submitPlan, ...registry.definitions],
-    execute(name: string, input: unknown): ToolExecution {
+    execute(name: string, input: unknown): ToolExecution | Promise<ToolExecution> {
       if (name !== submitPlan.name) {
         if (!accepted) return invalid('Call submit_plan before any other tool.')
         return registry.execute(name, input)

@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Private planning files
 /.pa/
+
+# Local L7 evaluation results
+/eval/reports/

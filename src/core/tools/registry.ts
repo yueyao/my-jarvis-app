@@ -1,19 +1,30 @@
 import { ZodError, type z } from 'zod'
+import { syncWorkspace } from '../indexer/sync.ts'
+import type { IndexRepository } from '../storage/index-repo.ts'
 import type { ArtifactDraft } from '../../shared/agent-events.ts'
 import type { ToolDefinition } from '../llm/provider.ts'
-import { listFilesInput, proposeDraftInput, readChunkInput, searchDocsInput } from './contracts.ts'
-import { listFiles } from './list-files.ts'
+import {
+  type RetrievalBudget,
+  listFilesInput,
+  proposeDraftInput,
+  readChunkInput,
+  searchDocsInput
+} from './contracts.ts'
+import { listFiles, maximumFiles } from './list-files.ts'
 import { createProposeDraft } from './propose-draft.ts'
 import { readChunk } from './read-chunk.ts'
 import { searchDocs } from './search-docs.ts'
 
-export const maximumFiles = 500
+export { maximumFiles }
 const defaultResultLimit = 20
 
 /** The four tools are the only way the model can touch the workspace. */
 export interface ToolContext {
   workspace: string
   captureDraft: (draft: ArtifactDraft) => void
+  index?: IndexRepository
+  truncated?: boolean
+  budget?: RetrievalBudget
 }
 
 function limitOption(value: number | undefined) {
@@ -35,10 +46,14 @@ export function createToolRegistry(context: ToolContext) {
       const parsed = searchDocsInput.parse(input)
       return searchDocs(context.workspace, {
         query: parsed.query,
-        limit: limitOption(parsed.limit)
+        limit: Math.min(limitOption(parsed.limit), context.budget?.parts ?? 50),
+        ...(context.budget ? { characters: context.budget.characters } : {}),
+        truncated: context.truncated ?? false,
+        ...(context.index ? { index: context.index } : {})
       })
     },
-    read_chunk: (input) => readChunk(context.workspace, readChunkInput.parse(input)),
+    read_chunk: (input) =>
+      readChunk(context.workspace, readChunkInput.parse(input), context.index, context.budget),
     propose_draft: (input) => proposeDraft(input)
   }
 
@@ -46,7 +61,8 @@ export function createToolRegistry(context: ToolContext) {
     /** Executes one tool call, converting every failure into a stable error shape. */
     execute(name: string, input: unknown): { ok: true; result: unknown } | ToolFailure {
       const handler = handlers[name]
-      if (!handler) return { ok: false, code: 'unknown_tool', message: `Unknown tool: ${name}` }
+      if (!handler || !Object.hasOwn(handlers, name))
+        return { ok: false, code: 'unknown_tool', message: `Unknown tool: ${name}` }
       try {
         return { ok: true, result: handler(input) }
       } catch (error) {
@@ -54,6 +70,34 @@ export function createToolRegistry(context: ToolContext) {
       }
     },
     definitions: toolDefinitions
+  }
+}
+
+// Synchronize only after the plan gate. Never use a stale index after a failed sync.
+export function createIndexedRegistry(
+  context: ToolContext & { index: IndexRepository; verifyDraft: boolean }
+) {
+  const registry = createToolRegistry(context)
+  return {
+    definitions: registry.definitions,
+    async execute(name: string, input: unknown) {
+      if (
+        name === 'search_docs' ||
+        name === 'read_chunk' ||
+        (name === 'propose_draft' && context.verifyDraft)
+      ) {
+        try {
+          context.truncated = (await syncWorkspace(context.index)).truncated
+        } catch {
+          return {
+            ok: false as const,
+            code: 'index_failed',
+            message: 'Workspace synchronization failed'
+          }
+        }
+      }
+      return registry.execute(name, input)
+    }
   }
 }
 
@@ -104,13 +148,12 @@ export const toolDefinitions: ToolDefinition[] = [
   {
     name: 'search_docs',
     description:
-      'Case-insensitive substring search over Markdown and text files. Returns matching lines with path and line number. PDFs are reported as unsupported.',
+      'Search indexed Markdown, text and PDF pages. Results include a path, 1-based line or page position, and matching text.',
     parameters: schemaOf(searchDocsInput)
   },
   {
     name: 'read_chunk',
-    description:
-      'Read an inclusive 1-based line range from a Markdown or text file. PDFs return supported=false until page extraction ships.',
+    description: 'Read an inclusive 1-based line range or PDF page range from indexed content.',
     parameters: schemaOf(readChunkInput)
   },
   {

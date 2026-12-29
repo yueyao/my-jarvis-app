@@ -23,3 +23,5 @@ export const taskChannels = {
   /** Main → renderer: a task's event stream changed. */
   changed: 'task:changed'
 } as const
+
+export const sourceChannels = { locate: 'source:locate' } as const

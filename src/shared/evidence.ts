@@ -28,11 +28,12 @@ const observation = z.discriminatedUnion('name', [
 // One instance per run or replay. Use only the observations recorded for that task.
 // Never resolve a model-supplied path on disk to verify or display a citation.
 export function createEvidence() {
-  const files = new Map<string, Map<number, string>>()
+  type Observation = { text: string; truncated: boolean }
+  const files = new Map<string, Map<number, Observation>>()
 
-  function add(path: string, line: number, text: string) {
-    const lines = files.get(path) ?? new Map<number, string>()
-    lines.set(line, text)
+  function add(path: string, line: number, text: string, truncated: boolean) {
+    const lines = files.get(path) ?? new Map<number, Observation>()
+    lines.set(line, { text, truncated })
     files.set(path, lines)
   }
 
@@ -40,28 +41,39 @@ export function createEvidence() {
     const observed = observation.safeParse(payload).data
     if (!observed) return
     if (observed.name === 'search_docs') {
-      for (const match of observed.result.matches) add(match.path, match.line, match.text)
+      for (const match of observed.result.matches)
+        add(match.path, match.line, match.text, observed.result.truncated)
       return
     }
     const chunk = observed.result
     if (!chunk.supported) return
     const lines = chunk.text.split(/\r?\n/)
     if (lines.length !== chunk.end - chunk.start + 1) return
-    lines.forEach((text, offset) => add(chunk.path, chunk.start + offset, text))
+    lines.forEach((text, offset) => add(chunk.path, chunk.start + offset, text, chunk.truncated))
   }
 
   function excerpt(citation: Citation): string | null {
-    if (citation.kind !== 'line') return null
+    const pdf = citation.path.toLowerCase().endsWith('.pdf')
+    if ((citation.kind === 'page') !== pdf) return null
     const lines = files.get(citation.path)
     if (!lines || citation.end - citation.start + 1 > lines.size) return null
     const result = []
     for (let line = citation.start; line <= citation.end; line += 1) {
-      const text = lines.get(line)
-      if (text === undefined) return null
+      const text = lines.get(line)?.text
+      if (text === undefined || (pdf && !text.trim())) return null
       result.push(text)
     }
     return result.some((line) => line.trim()) ? result.join('\n') : null
   }
 
-  return { record, excerpt }
+  function matches(path: string, position: number, current: string): boolean {
+    const saved = files.get(path)?.get(position)
+    if (!saved) return false
+    // A clipped search result may be a window in the middle of a long page.
+    return saved.truncated && saved.text.length > 0
+      ? current.includes(saved.text)
+      : current === saved.text
+  }
+
+  return { record, excerpt, matches }
 }

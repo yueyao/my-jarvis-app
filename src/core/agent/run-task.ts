@@ -7,8 +7,10 @@ import {
   type GuardReason
 } from '../../shared/agent-events.ts'
 import type { Provider } from '../llm/provider.ts'
+import { verifiesSource } from './verifier.ts'
 import type { createTaskRepository } from '../storage/task-repo.ts'
-import { createToolRegistry } from '../tools/registry.ts'
+import type { RetrievalBudget } from '../tools/contracts.ts'
+import { createIndexedRegistry } from '../tools/registry.ts'
 import { runAgent, type RunKind, type RuntimeLimits } from './runtime.ts'
 import { withPlan } from './plan.ts'
 import { checkDraft } from './draft-check.ts'
@@ -24,6 +26,7 @@ export interface RunTaskOptions {
   /** When set, the draft is checked against this template before it can be approved. */
   template?: TemplateId
   limits?: Partial<RuntimeLimits>
+  budget?: RetrievalBudget
   signal?: AbortSignal
   /** Called after each event commits, with its sequence; the host forwards it to main. */
   onEventAppended?(sequence: number): void
@@ -53,10 +56,18 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
     options.onEventAppended?.(sequence)
   }
 
-  const registry = createToolRegistry({
+  const index = tasks.indexForTask(taskId)
+  const registry = createIndexedRegistry({
+    index,
+    verifyDraft: Boolean(options.template),
+    ...(options.budget ? { budget: options.budget } : {}),
     workspace: options.workspace,
     captureDraft: (captured) => {
-      const check = options.template ? checkDraft(captured, options.template, evidence) : null
+      const check = options.template
+        ? checkDraft(captured, options.template, evidence, (citation) =>
+            verifiesSource(index, citation, evidence)
+          )
+        : null
       if (check && !check.ok) {
         throw new RangeError(
           `Draft rejected. ${check.issues.map((issue) => issue.detail).join('\n')}\nFix every issue and call propose_draft again.`
@@ -73,6 +84,7 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
   tasks.transition(taskId, 'RUNNING')
   let kind: RunKind
   try {
+    if (options.workspace !== index.root) throw new RangeError('Task workspace mismatch')
     kind = await runAgent({
       provider: options.provider,
       systemPrompt: options.systemPrompt,

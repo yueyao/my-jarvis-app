@@ -8,3 +8,6 @@ export const startTask = (taskId: string) => window.jarvisApi.startTask(taskId)
 /** Main pushes `task:changed` whenever a committed event lands. */
 export const onTaskChanged = (listener: (taskId: string) => void) =>
   window.jarvisApi.events.onTaskChanged(listener)
+
+export const locateSource = (taskId: string, label: string) =>
+  window.jarvisApi.locateSource({ taskId, label })

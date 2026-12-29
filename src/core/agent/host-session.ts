@@ -10,14 +10,14 @@ import type { RunKind } from './runtime.ts'
 export const defaultToolGuide = `Tools:
 - submit_plan records your intended actions. Submit it before calling other tools.
 - list_files lists Markdown, text and PDF files.
-- search_docs finds lines containing a phrase and returns their line numbers.
-- read_chunk reads an inclusive line range between two line numbers.
+- search_docs finds a literal phrase. The line field is the line number for text or the page number for PDFs.
+- read_chunk reads inclusive, one-based line or PDF page ranges. Each returned line represents one position.
 - propose_draft submits the finished report and action list for approval. It writes nothing.
 
 Rules:
 - Never state a fact that you did not read through a tool.
 - Give each action item the owner and due date exactly as written in the source, when present.
-- PDF tools return supported=false; say so instead of guessing their contents.
+- Cite PDF pages as [brief.pdf:P2]. If a PDF lacks a text layer, say so and do not guess.
 - Call propose_draft when you have enough evidence. A draft that breaks the template is
   returned to you with the list of issues; fix them and call it again.`
 
@@ -25,7 +25,7 @@ export interface HostSessionOptions {
   tasks: ReturnType<typeof createTaskRepository>
   emit(message: HostMessage): void
   /** Builds the model provider for a run; tests inject the scripted one. */
-  provider: (apiKey: string, template: TemplateId) => Provider
+  provider: (apiKey: string, template: TemplateId, request: string) => Provider
   toolGuide?: string
 }
 
@@ -62,7 +62,7 @@ export function createHostSession(options: HostSessionOptions) {
     try {
       const result = await runTask({
         tasks: options.tasks,
-        provider: options.provider(request.apiKey, request.template),
+        provider: options.provider(request.apiKey, request.template, request.request),
         workspace: request.workspace,
         taskId: request.taskId,
         systemPrompt: systemPromptFor(request.template, options.toolGuide ?? defaultToolGuide),

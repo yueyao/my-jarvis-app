@@ -1,7 +1,7 @@
 // T9 runs only against the isolated test app. Never seed or rewrite its database.
 import './network-guard.ts'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -32,7 +32,7 @@ async function submit(app: ElectronApplication, page: Page, workspace: string, s
   await page.getByRole('button', { name: '提交任务' }).click()
 }
 
-async function verifyTimeline(page: Page, scenario: Scenario) {
+async function verifyTimeline(page: Page, scenario: Scenario, reopen: boolean) {
   const timeline = page.getByRole('region', { name: '任务时间线' })
   await timeline
     .locator('strong')
@@ -45,7 +45,21 @@ async function verifyTimeline(page: Page, scenario: Scenario) {
     await timeline.evaluate((element) => element.scrollIntoView())
     await pause(1800)
   }
-  await review.getByRole('button', { name: '查看引用 notes.md:L2' }).click()
+  const label = scenario.snapshot === 'pdf' ? 'brief.pdf:P2' : 'notes.md:L2'
+  await review
+    .getByRole('button', { name: '查看引用 ' + label })
+    .first()
+    .click()
+  const drawer = page.getByRole('complementary', { name: '当前原文' })
+  await drawer.getByText(label, { exact: true }).waitFor()
+  if (reopen) {
+    await drawer.getByText('原文已更改').waitFor()
+    await drawer.locator('mark').getByText('Revised source.', { exact: true }).waitFor()
+  } else {
+    await drawer.locator('mark').getByText(scenario.quote, { exact: true }).waitFor()
+    await page.screenshot({ path: join(evidence, scenario.fixture + '-source.png') })
+  }
+  await drawer.getByRole('button', { name: '关闭原文' }).click()
   await review.getByText(scenario.quote, { exact: true }).waitFor()
   if (record) await pause(1400)
   await timeline.getByText(/^执行记录（/).click()
@@ -92,7 +106,7 @@ async function run(scenario: Scenario) {
       page.setDefaultTimeout(15000)
       await page.getByRole('heading', { name: '工作区' }).waitFor()
       if (!reopen) await submit(app, page, fixture.path, scenario)
-      const result = await verifyTimeline(page, scenario)
+      const result = await verifyTimeline(page, scenario, reopen)
       if (!record)
         await page.getByRole('region', { name: '任务时间线' }).screenshot({
           path: join(evidence, `${scenario.fixture}-${stage}.png`)
@@ -116,7 +130,20 @@ async function run(scenario: Scenario) {
 
   try {
     const original = await inspect(false)
-    await writeFile(join(fixture.path, 'notes.md'), 'The source has changed.\n')
+    if (scenario.snapshot === 'pdf') {
+      const path = join(fixture.path, 'brief.pdf')
+      const originalPDF = await readFile(path, 'latin1')
+      // Preserve stream lengths and cross-reference offsets in the synthetic PDF.
+      const [first, second] = scenario.quote.split(' Dara ')
+      assert.ok(first && second)
+      const revised = originalPDF
+        .replace(first, 'Revised source.'.padEnd(first.length))
+        .replace('Dara ' + second, ' '.repeat(second.length + 5))
+      assert.equal(revised.length, originalPDF.length)
+      await writeFile(path, revised, 'latin1')
+    } else {
+      await writeFile(join(fixture.path, 'notes.md'), 'Updated\nRevised source.\n')
+    }
     assert.deepEqual(await inspect(true), original)
     console.log(
       `${scenario.fixture}: ${original.events.length} events and the timeline survived restart.`
