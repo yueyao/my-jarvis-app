@@ -33,6 +33,12 @@
 - **特权 IPC 校验来源**：每个处理器调用 `main/security/ipc-guard.ts` 的 `requireTrustedWindow`，并在边界校验载荷。
 - **日志只记白名单字段**：生产日志经 `main/security/log-sanitizer.ts` 输出，不含密钥与文档正文。
 
+## 检索与原文
+
+[ADR-0004](./adr/0004-本地全文检索.md) 记录了使用 FTS5 的取舍。索引由宿主按任务所属工作区创建，检索、读取和提交模板草稿前按需同步。PDF.js 使用随包附带的解析模块。匹配结果的 `line` 字段在 PDF 中表示页码。扫描件没有可提取文字时返回原因。
+
+时间线从事件读取当时的原文。侧栏另经 `source:locate` 请求当前文字，只传任务 ID 和已保存的引用标签。主进程验证请求来源，从草稿与成功工具记录反查位置，校验工作区路径后读取当前文件，只返回选中范围和相邻文本行。侧栏数据不会回传模型或覆盖历史事件。
+
 ## 目录
 
 `（占位）` 表示文件已创建但尚未实现，括号内为计划实现的周次。
@@ -49,7 +55,7 @@ src/
 │   │   ├── db.ts              打开数据库、WAL、版本化迁移
 │   │   ├── task-repo.ts       任务状态机与事件追加
 │   │   ├── workspace-repo.ts  授权工作区
-│   │   └── index-repo.ts      FTS5 索引读写（占位，W5）
+│   │   └── index-repo.ts      工作区元数据、位置及 FTS5 索引读写
 │   ├── llm/
 │   │   ├── provider.ts        Provider 接口
 │   │   ├── deepseek.ts        SSE 流式、取消、错误分类
@@ -62,17 +68,17 @@ src/
 │   │   ├── templates.ts       周报与会议跟进模板
 │   │   ├── plan.ts            计划校验与工具调用顺序
 │   │   ├── draft-check.ts     章节、行动项和已读取的引用校验
-│   │   └── verifier.ts        引用反查校验（占位，W5）
+│   │   └── verifier.ts        校验引用位置与当前索引中的片段
 │   ├── tools/                 契约（contracts.ts）、registry 与四类工具：list-files、search-docs、read-chunk、propose-draft
-│   ├── indexer/               分词、MD/TXT/PDF 提取、增量同步（占位，W5）
+│   ├── indexer/               分词、MD/TXT/PDF 提取、按需增量同步
 │   └── delivery/
 │       ├── path-guard.ts      工作区路径守卫
 │       └── writer.ts          原子写入与幂等交付（占位，W6）
 ├── main/
 │   ├── index.ts               生命周期与窗口
-│   ├── ipc/                   workspace、settings、consent、task 已实现，approval 占位（W6）
+│   ├── ipc/                   workspace、settings、consent、task、source 已实现，approval 占位（W6）
 │   ├── security/              ipc-guard、log-sanitizer、secret-store（均已实现）
-│   ├── workers/               索引 Worker（占位，W5）
+│   ├── workers/               预留目录，索引写入在 Agent 宿主执行
 │   ├── agent-host/
 │   │   ├── entry.ts           宿主入口：打开自己的数据库连接、接 parentPort
 │   │   └── launch.ts          utilityProcess.fork 薄包装（仅打包后的路径解析）
