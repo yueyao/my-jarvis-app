@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { templateIds } from './agent-templates.ts'
 
 // Messages between the main process and the Agent host (ADR-0003), exchanged over a
 // MessagePort. Both sides parse every message they receive; a message with another
@@ -13,6 +14,7 @@ export const hostRequestSchema = z.discriminatedUnion('type', [
     type: z.literal('start'),
     taskId,
     workspace: z.string().min(1),
+    template: z.enum(templateIds),
     request: z.string().min(1).max(4_000),
     // Decrypted in the main process; the host keeps it in memory only.
     apiKey: z.string().min(1)

@@ -40,3 +40,19 @@ test('guards enumerate the ways a run can stop', () => {
   }
   assert.equal(payload.safeParse({ guard: 'nope', step: 1, detail: 'x' }).success, false)
 })
+
+test('accepts only bounded, nonempty plans and rejects extra fields', () => {
+  const plan = { steps: ['  查找记录  ', '生成周报'] }
+  assert.deepEqual(parseAgentEvent('plan_created', plan), { steps: ['查找记录', '生成周报'] })
+  for (const steps of [
+    [],
+    ['  '],
+    ['同一步', ' 同一步 '],
+    ['x'.repeat(201)],
+    Array(13).fill('x'),
+    [123]
+  ]) {
+    assert.throws(() => parseAgentEvent('plan_created', { steps }))
+  }
+  assert.throws(() => parseAgentEvent('plan_created', { ...plan, extra: true }))
+})

@@ -1,6 +1,7 @@
 import type { ApiKeyStatus } from './api-key'
 import type { ConsentStatus, GrantConsentRequest } from './consent'
-import type { Workspace } from './domain-types'
+import type { TemplateId } from './agent-templates'
+import type { Task, TaskEvent, Workspace } from './domain-types'
 
 export interface JarvisApi {
   listWorkspaces(): Promise<Workspace[]>
@@ -11,4 +12,18 @@ export interface JarvisApi {
   getConsentStatus(workspaceId: string): Promise<ConsentStatus>
   grantConsent(request: GrantConsentRequest): Promise<ConsentStatus>
   revokeConsent(workspaceId: string): Promise<ConsentStatus>
+  listTasks(workspaceId: string): Promise<Task[]>
+  createTask(request: CreateTaskInput): Promise<Task>
+  listTaskEvents(taskId: string): Promise<TaskEvent[]>
+  startTask(taskId: string): Promise<void>
+  events: {
+    /** Calls the listener with the ID of each task whose events changed; returns unsubscribe. */
+    onTaskChanged(listener: (taskId: string) => void): () => void
+  }
+}
+
+export interface CreateTaskInput {
+  workspaceId: string
+  template: TemplateId
+  request: string
 }

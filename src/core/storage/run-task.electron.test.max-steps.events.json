@@ -4,7 +4,9 @@
     "sequence": 1,
     "type": "task_created",
     "payload": {
-      "status": "PENDING"
+      "status": "PENDING",
+      "template": "weekly_report",
+      "request": "Summarize the workspace."
     },
     "createdAt": "<time>"
   },
@@ -34,35 +36,46 @@
     "payload": {
       "step": 1,
       "callId": "call_1",
-      "name": "list_files",
-      "args": {}
-    },
-    "createdAt": "<time>"
-  },
-  {
-    "taskId": "<id-1>",
-    "sequence": 5,
-    "type": "tool_result",
-    "payload": {
-      "step": 1,
-      "callId": "call_1",
-      "name": "list_files",
-      "ok": true,
-      "result": {
-        "files": [
-          {
-            "path": "notes.md",
-            "kind": "text"
-          }
-        ],
-        "truncated": false
+      "name": "submit_plan",
+      "args": {
+        "steps": [
+          "查找项目进展",
+          "整理周报"
+        ]
       }
     },
     "createdAt": "<time>"
   },
   {
     "taskId": "<id-1>",
+    "sequence": 5,
+    "type": "plan_created",
+    "payload": {
+      "steps": [
+        "查找项目进展",
+        "整理周报"
+      ]
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
     "sequence": 6,
+    "type": "tool_result",
+    "payload": {
+      "step": 1,
+      "callId": "call_1",
+      "name": "submit_plan",
+      "ok": true,
+      "result": {
+        "accepted": true
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 7,
     "type": "step_started",
     "payload": {
       "step": 2
@@ -71,7 +84,7 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 7,
+    "sequence": 8,
     "type": "tool_called",
     "payload": {
       "step": 2,
@@ -83,7 +96,7 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 8,
+    "sequence": 9,
     "type": "tool_result",
     "payload": {
       "step": 2,
@@ -104,7 +117,7 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 9,
+    "sequence": 10,
     "type": "guard_triggered",
     "payload": {
       "guard": "max_steps",
@@ -115,7 +128,7 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 10,
+    "sequence": 11,
     "type": "task_status_changed",
     "payload": {
       "previousStatus": "RUNNING",

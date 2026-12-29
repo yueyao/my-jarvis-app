@@ -24,11 +24,17 @@ test('extends a bootstrap database and restores the task and its ordered events 
   let taskId: string
   try {
     assert.equal(createWorkspaceRepository(db).list()[0]?.id, 'existing-workspace')
-    const task = tasks.create('existing-workspace')
+    const task = tasks.create('existing-workspace', 'weekly_report', 'Summarize the workspace.')
     taskId = task.id
     assert.equal(task.status, 'PENDING')
-    assert.notEqual(tasks.create('existing-workspace').id, taskId)
-    assert.throws(() => tasks.create('missing-workspace'), { code: 'SQLITE_CONSTRAINT_FOREIGNKEY' })
+    assert.notEqual(
+      tasks.create('existing-workspace', 'weekly_report', 'Summarize the workspace.').id,
+      taskId
+    )
+    assert.throws(
+      () => tasks.create('missing-workspace', 'weekly_report', 'Summarize the workspace.'),
+      { code: 'SQLITE_CONSTRAINT_FOREIGNKEY' }
+    )
     assert.throws(() => tasks.transition(taskId, 'COMPLETED'), /PENDING to COMPLETED/)
     assert.equal(tasks.listEvents(taskId).length, 1)
     tasks.transition(taskId, 'RUNNING')
@@ -46,7 +52,15 @@ test('extends a bootstrap database and restores the task and its ordered events 
     assert.deepEqual(
       restored.listEvents(taskId).map(({ sequence, type, payload }) => [sequence, type, payload]),
       [
-        [1, 'task_created', { status: 'PENDING' }],
+        [
+          1,
+          'task_created',
+          {
+            status: 'PENDING',
+            template: 'weekly_report',
+            request: 'Summarize the workspace.'
+          }
+        ],
         [2, 'task_status_changed', { previousStatus: 'PENDING', status: 'RUNNING' }],
         [3, 'task_status_changed', { previousStatus: 'RUNNING', status: 'AWAITING_APPROVAL' }],
         [4, 'task_status_changed', { previousStatus: 'AWAITING_APPROVAL', status: 'COMPLETED' }]
@@ -62,7 +76,7 @@ test('protects audit rows and rolls back a status change when its event fails to
   try {
     const workspace = createWorkspaceRepository(db).save('/synthetic/workspace')
     const tasks = createTaskRepository(db)
-    const task = tasks.create(workspace.id)
+    const task = tasks.create(workspace.id, 'weekly_report', 'Summarize the workspace.')
     assert.throws(() => db.exec("UPDATE task_events SET type = 'changed'"), /append-only/)
     assert.throws(() => db.exec('DELETE FROM task_events'), /append-only/)
     assert.throws(

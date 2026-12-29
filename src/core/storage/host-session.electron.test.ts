@@ -38,6 +38,7 @@ function setup(context: { after: (fn: () => void) => void }, script: MockScript)
       type: 'start',
       taskId,
       workspace: fixture.path,
+      template: 'weekly_report',
       request: 'Summarize Orchard.',
       apiKey: 'sk-synthetic-test-key'
     })
@@ -46,16 +47,28 @@ function setup(context: { after: (fn: () => void) => void }, script: MockScript)
 
 test('runs a task and reports each event, then the outcome', async (context) => {
   const { tasks, messages, keys, workspaceId, start } = setup(context, {
-    steps: [{ kind: 'tool_call', name: 'propose_draft', args: { report: 'Done', actions: [] } }]
+    steps: [
+      { kind: 'tool_call', name: 'submit_plan', args: { steps: ['查找项目进展', '整理周报'] } },
+      { kind: 'tool_call', name: 'read_chunk', args: { path: 'notes.md', start: 2, end: 3 } },
+      {
+        kind: 'tool_call',
+        name: 'propose_draft',
+        args: {
+          report:
+            '# 本周进展\n完成检查。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\n继续跟进。[notes.md:L2]',
+          actions: []
+        }
+      }
+    ]
   })
-  const task = tasks.create(workspaceId)
+  const task = tasks.create(workspaceId, 'weekly_report', 'Summarize the workspace.')
 
   await start(task.id)
 
   assert.deepEqual(keys, ['sk-synthetic-test-key'])
   assert.deepEqual(
     messages.map((message) => message.type),
-    ['event', 'event', 'event', 'event', 'finished']
+    [...Array<string>(11).fill('event'), 'finished']
   )
   assert.deepEqual(messages.at(-1), {
     v: 1,
@@ -72,8 +85,8 @@ test('rejects a second task while one is running and cancels on request', async 
   const { session, tasks, messages, workspaceId, start } = setup(context, {
     steps: [{ kind: 'hang' }]
   })
-  const first = tasks.create(workspaceId)
-  const second = tasks.create(workspaceId)
+  const first = tasks.create(workspaceId, 'weekly_report', 'Summarize the workspace.')
+  const second = tasks.create(workspaceId, 'weekly_report', 'Summarize the workspace.')
 
   const running = start(first.id)
   assert.equal(session.isBusy(), true)
@@ -105,7 +118,7 @@ test('shutdown aborts the active run and bad messages get a typed error', async 
   const { session, tasks, messages, workspaceId, start } = setup(context, {
     steps: [{ kind: 'hang' }]
   })
-  const task = tasks.create(workspaceId)
+  const task = tasks.create(workspaceId, 'weekly_report', 'Summarize the workspace.')
   const running = start(task.id)
   await session.handle({ v: 1, type: 'shutdown' })
   await running

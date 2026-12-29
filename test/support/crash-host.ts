@@ -16,7 +16,11 @@ if (!filename || !crashAt) throw new Error('usage: crash-host.ts <database> <eve
 const workspace = mkdtempSync(join(tmpdir(), 'jarvis-crash-workspace-'))
 const db = openDatabase(filename)
 const tasks = createTaskRepository(db)
-const task = tasks.create(createWorkspaceRepository(db).save(workspace).id)
+const task = tasks.create(
+  createWorkspaceRepository(db).save(workspace).id,
+  'weekly_report',
+  'List the files.'
+)
 
 await runTask({
   tasks,

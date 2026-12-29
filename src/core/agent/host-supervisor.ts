@@ -46,6 +46,7 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
   const readyTimeoutMs = options.readyTimeoutMs ?? 10_000
   let running: Running | null = null
   let state: HostState = 'stopped'
+  let activeTaskId: string | null = null
 
   function launch(): Running {
     const child = options.spawn()
@@ -65,11 +66,18 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
       const parsed = hostMessageSchema.safeParse(raw)
       // A host speaking another protocol is ignored rather than trusted.
       if (!parsed.success) return
+      if (running !== current) return
       if (parsed.data.type === 'ready') {
         clearTimeout(timer)
         state = 'ready'
         markReady()
         return
+      }
+      if (
+        (parsed.data.type === 'finished' || parsed.data.type === 'error') &&
+        parsed.data.taskId === activeTaskId
+      ) {
+        activeTaskId = null
       }
       options.onMessage(parsed.data)
     })
@@ -79,6 +87,7 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
       if (running === current) {
         running = null
         state = 'stopped'
+        activeTaskId = null
       }
       if (!current.stopping) options.onCrash?.(code)
     })
@@ -106,9 +115,22 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
     /** Validates and sends one request, starting the host first if needed. */
     async send(request: HostRequest): Promise<void> {
       const parsed = hostRequestSchema.parse(request)
-      await ensureStarted()
-      if (!running) throw new HostUnavailableError('stopped while starting')
-      running.process.postMessage(parsed)
+      if (parsed.type !== 'start') {
+        await ensureStarted()
+        if (!running) throw new HostUnavailableError('stopped while starting')
+        running.process.postMessage(parsed)
+        return
+      }
+      if (activeTaskId) throw new HostUnavailableError('busy')
+      activeTaskId = parsed.taskId
+      try {
+        await ensureStarted()
+        if (!running) throw new HostUnavailableError('stopped while starting')
+        running.process.postMessage(parsed)
+      } catch (error) {
+        if (activeTaskId === parsed.taskId) activeTaskId = null
+        throw error
+      }
     },
     /** Asks the host to stop its run and exit, then kills it regardless. */
     shutdown(): void {

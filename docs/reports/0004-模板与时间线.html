@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>周报 0004｜模板与时间线</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1d1d1f;
+        --muted: #6b6b70;
+        --line: #e3e3e8;
+        --accent: #0b5cad;
+        --ok: #1a7f37;
+        --warn: #9a6700;
+        --bad: #b42318;
+        --code-bg: #f5f5f7;
+        --card: #fafafc;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111113;
+          --fg: #ececf1;
+          --muted: #9a9aa2;
+          --line: #2b2b31;
+          --accent: #6cb0ff;
+          --ok: #4ac26b;
+          --warn: #d4a72c;
+          --bad: #ff7b72;
+          --code-bg: #1b1b20;
+          --card: #17171b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 40px 20px 80px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.75 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Hiragino Sans GB',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.3;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 44px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 17px;
+        margin: 26px 0 8px;
+      }
+      p,
+      li {
+        margin: 8px 0;
+      }
+      .subtitle {
+        color: var(--muted);
+        margin: 0 0 24px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 14px 0;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        background: var(--card);
+        font-weight: 600;
+      }
+      code {
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 13.5px;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .card .k {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card .v {
+        font-size: 24px;
+        font-weight: 650;
+        margin-top: 2px;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      blockquote {
+        margin: 14px 0;
+        padding: 10px 16px;
+        border-left: 3px solid var(--accent);
+        background: var(--card);
+        color: var(--muted);
+      }
+      .file-list {
+        font-size: 14px;
+      }
+      .file-list li {
+        margin: 4px 0;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        margin-left: 6px;
+      }
+      footer {
+        margin-top: 56px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>周报 0004｜模板与时间线</h1>
+      <p class="subtitle">
+        第 4 周 · 2026-12-17 至 12-25 · v0.0.1 ·
+        <a href="../devlog/0004-模板与时间线.md">Devlog 0004</a>
+      </p>
+      <div class="cards">
+        <div class="card">
+          <div class="k">本周提交</div>
+          <div class="v">4</div>
+        </div>
+        <div class="card">
+          <div class="k">通过的测试</div>
+          <div class="v">191 / 191</div>
+        </div>
+        <div class="card">
+          <div class="k">改动行覆盖率</div>
+          <div class="v">98.4%</div>
+        </div>
+        <div class="card">
+          <div class="k">路线图周次</div>
+          <div class="v">4 / 15</div>
+        </div>
+      </div>
+      <h2>1. 本周结论</h2>
+      <p>
+        两套模板都能生成带引用的待审批草稿。桌面验收从提交任务开始，改写原文并重启后，两份记录仍可完整复核。真实
+        DeepSeek 对 01、09 各运行一次，结果均符合本周的草稿要求。审批写入和三次稳定性评测尚未开展。
+      </p>
+      <h2>2. 交付清单</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>类别</th>
+            <th>交付内容</th>
+            <th>验证方式</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>功能</td>
+            <td>计划、模板、引用校验、时间线与原文回放</td>
+            <td>比较运行时快照，点击引用查看原文</td>
+          </tr>
+          <tr>
+            <td>测试设施</td>
+            <td>T8 分开构建与检查两种应用。T9 驱动实际任务提交和重启</td>
+            <td>真实 IPC、SQLite 和工作区工具，模型使用脚本</td>
+          </tr>
+          <tr>
+            <td>文档</td>
+            <td>提示词迭代、开发日志、测试指南与演示</td>
+            <td><a href="../devlog/media/0004-timeline.mp4">33 秒双模板演示</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>3. 代码变更</h2>
+      <p>
+        <a href="https://github.com/yueyao/my-jarvis-app/compare/3702c65...b786bd2"
+          >3702c65..b786bd2</a
+        >
+        · 73 files changed, 4411 insertions(+), 227
+        deletions(-)。统计截至该范围末次提交，后补的开发日志、录屏与周报另计。
+      </p>
+      <pre><code>b786bd2 test: isolate packaged providers and verify both task timelines after restart
+28ee4bd Merge remote-tracking branch &#x27;origin/main&#x27; into yueyao/ningyo
+ea1687c feat: verify draft citations against tool results and replay source excerpts
+a4691d9 feat: validate agent plans and drafts and display task timelines</code></pre>
+      <details>
+        <summary>其他 · 6 个文件 · 根目录配置、使用说明及 CI</summary>
+        <ul class="file-list">
+          <li>修改 .<wbr />github/<wbr />workflows/<wbr />ci-<wbr />holdout.<wbr />yml</li>
+          <li>修改 AGENTS.<wbr />md</li>
+          <li>修改 README.<wbr />md</li>
+          <li>修改 electron.<wbr />vite.<wbr />config.<wbr />ts</li>
+          <li>修改 package-<wbr />lock.<wbr />json</li>
+          <li>修改 package.<wbr />json</li>
+        </ul>
+      </details>
+      <details>
+        <summary>scripts/ci/ · 2 个文件 · 打包与验收脚本</summary>
+        <ul class="file-list">
+          <li>新增 check-<wbr />release-<wbr />build.<wbr />mjs</li>
+          <li>新增 test-<wbr />builder.<wbr />mjs</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/core/agent/ · 11 个文件 · 模型调用、计划与运行护栏</summary>
+        <ul class="file-list">
+          <li>新增 draft-<wbr />check.<wbr />ts</li>
+          <li>修改 host-<wbr />session.<wbr />ts</li>
+          <li>修改 host-<wbr />supervisor.<wbr />test.<wbr />ts</li>
+          <li>修改 host-<wbr />supervisor.<wbr />ts</li>
+          <li>新增 plan.<wbr />ts</li>
+          <li>修改 run-<wbr />task.<wbr />ts</li>
+          <li>修改 runtime.<wbr />test.<wbr />ts</li>
+          <li>修改 runtime.<wbr />ts</li>
+          <li>新增 templates.<wbr />test.<wbr />prompts.<wbr />json</li>
+          <li>新增 templates.<wbr />test.<wbr />ts</li>
+          <li>修改 templates.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/core/llm/ · 2 个文件 · 模型适配与测试</summary>
+        <ul class="file-list">
+          <li>修改 deepseek.<wbr />test.<wbr />ts</li>
+          <li>修改 mock-<wbr />provider.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/core/storage/ · 14 个文件 · 任务仓储、事件和数据库迁移</summary>
+        <ul class="file-list">
+          <li>新增 __fixtures__/<wbr />schema-<wbr />v2.<wbr />sql</li>
+          <li>修改 db.<wbr />ts</li>
+          <li>修改 host-<wbr />session.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>修改 migration-<wbr />fixtures.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>
+            新增 run-<wbr />task.<wbr />electron.<wbr />test.<wbr />draft-<wbr />correction.<wbr />events.<wbr />json
+          </li>
+          <li>
+            新增 run-<wbr />task.<wbr />electron.<wbr />test.<wbr />draft-<wbr />write-<wbr />failure.<wbr />events.<wbr />json
+          </li>
+          <li>
+            修改 run-<wbr />task.<wbr />electron.<wbr />test.<wbr />max-<wbr />steps.<wbr />events.<wbr />json
+          </li>
+          <li>
+            新增 run-<wbr />task.<wbr />electron.<wbr />test.<wbr />meeting-<wbr />evidence.<wbr />events.<wbr />json
+          </li>
+          <li>
+            新增 run-<wbr />task.<wbr />electron.<wbr />test.<wbr />plan-<wbr />validation.<wbr />events.<wbr />json
+          </li>
+          <li>
+            修改 run-<wbr />task.<wbr />electron.<wbr />test.<wbr />tool-<wbr />round-<wbr />trip.<wbr />events.<wbr />json
+          </li>
+          <li>修改 run-<wbr />task.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>修改 task-<wbr />events.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>修改 task-<wbr />repo.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>修改 task-<wbr />repo.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/core/tools/ · 3 个文件 · 工作区工具和输入输出契约</summary>
+        <ul class="file-list">
+          <li>修改 contracts.<wbr />ts</li>
+          <li>修改 read-<wbr />chunk.<wbr />ts</li>
+          <li>修改 tools.<wbr />test.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/main/ · 4 个文件 · 宿主启动、IPC 和主进程校验</summary>
+        <ul class="file-list">
+          <li>修改 agent-<wbr />host/<wbr />entry.<wbr />ts</li>
+          <li>修改 index.<wbr />ts</li>
+          <li>新增 ipc/<wbr />task.<wbr />ipc.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>修改 ipc/<wbr />task.<wbr />ipc.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/preload/ · 1 个文件 · 暴露受限的任务操作</summary>
+        <ul class="file-list">
+          <li>修改 index.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/renderer/ · 10 个文件 · 任务提交、历史和引用展示</summary>
+        <ul class="file-list">
+          <li>新增 api/<wbr />tasks.<wbr />ts</li>
+          <li>新增 components/<wbr />CitedText.<wbr />vue</li>
+          <li>修改 components/<wbr />TimelineView.<wbr />vue</li>
+          <li>新增 composables/<wbr />cited-<wbr />text.<wbr />test.<wbr />ts</li>
+          <li>新增 composables/<wbr />cited-<wbr />text.<wbr />ts</li>
+          <li>新增 composables/<wbr />timeline.<wbr />test.<wbr />ts</li>
+          <li>新增 composables/<wbr />timeline.<wbr />ts</li>
+          <li>新增 composables/<wbr />use-<wbr />tasks.<wbr />test.<wbr />ts</li>
+          <li>新增 composables/<wbr />use-<wbr />tasks.<wbr />ts</li>
+          <li>修改 views/<wbr />WorkspaceView.<wbr />vue</li>
+        </ul>
+      </details>
+      <details>
+        <summary>src/shared/ · 11 个文件 · 事件、消息与引用结构</summary>
+        <ul class="file-list">
+          <li>修改 agent-<wbr />events.<wbr />test.<wbr />ts</li>
+          <li>修改 agent-<wbr />events.<wbr />ts</li>
+          <li>新增 agent-<wbr />templates.<wbr />ts</li>
+          <li>新增 document-<wbr />results.<wbr />ts</li>
+          <li>修改 domain-<wbr />types.<wbr />ts</li>
+          <li>新增 evidence.<wbr />test.<wbr />ts</li>
+          <li>新增 evidence.<wbr />ts</li>
+          <li>修改 host-<wbr />protocol.<wbr />ts</li>
+          <li>修改 ipc-<wbr />channels.<wbr />ts</li>
+          <li>修改 ipc-<wbr />contracts.<wbr />ts</li>
+          <li>新增 task-<wbr />input.<wbr />ts</li>
+        </ul>
+      </details>
+      <details>
+        <summary>test/support/ · 9 个文件 · 合成场景与进程验证</summary>
+        <ul class="file-list">
+          <li>修改 crash-<wbr />harness.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>修改 crash-<wbr />host.<wbr />ts</li>
+          <li>新增 packaged-<wbr />host.<wbr />electron.<wbr />test.<wbr />ts</li>
+          <li>新增 packaged-<wbr />provider.<wbr />ts</li>
+          <li>新增 packaged-<wbr />scenarios.<wbr />ts</li>
+          <li>新增 release-<wbr />build.<wbr />test.<wbr />ts</li>
+          <li>新增 timeline-<wbr />scenarios.<wbr />ts</li>
+          <li>新增 verify-<wbr />history.<wbr />ts</li>
+          <li>新增 verify-<wbr />timeline.<wbr />ts</li>
+        </ul>
+      </details>
+
+      <h2>4. 测试与质量门禁</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>检查</th>
+            <th>命令或来源</th>
+            <th>实际结果</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>静态</td>
+            <td><code>npm run check</code></td>
+            <td><strong class="ok">格式、Lint、类型通过</strong></td>
+          </tr>
+          <tr>
+            <td>本机测试</td>
+            <td><code>npm test</code></td>
+            <td><strong class="ok">Node 144 + Electron 47，无跳过</strong></td>
+          </tr>
+          <tr>
+            <td>覆盖率</td>
+            <td>
+              <code
+                >npm run test:coverage &amp;&amp; npm run check:coverage -<wbr />-<wbr />
+                3702c65</code
+              >
+            </td>
+            <td><strong class="ok">367/373，高于 80% 门槛</strong></td>
+          </tr>
+          <tr>
+            <td>生产依赖</td>
+            <td><code>npm run check:deps</code></td>
+            <td><strong class="ok">审计发现 0 个漏洞</strong></td>
+          </tr>
+          <tr>
+            <td>密钥扫描</td>
+            <td>
+              <code
+                >bash scripts/<wbr />ci/<wbr />check-<wbr />secrets.<wbr />sh origin/<wbr />main</code
+              >
+            </td>
+            <td><strong class="ok">代码改动无泄漏</strong></td>
+          </tr>
+          <tr>
+            <td>发布包</td>
+            <td><code>npm run pack:mac &amp;&amp; npm run test:packaged</code></td>
+            <td><strong class="ok">归档、持久化、宿主终止检查通过</strong></td>
+          </tr>
+          <tr>
+            <td>合成历史</td>
+            <td>
+              <code>node test/<wbr />support/<wbr />verify-<wbr />history.<wbr />ts</code>
+            </td>
+            <td><strong class="ok">未授权启动被阻止，旧事件可回放</strong></td>
+          </tr>
+          <tr>
+            <td>测试包</td>
+            <td><code>npm run pack:test &amp;&amp; npm run test:timeline</code></td>
+            <td><strong class="ok">隔离检查和两种桌面场景通过</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        构建检查 1，L1 单元 75，L2 存储与 IPC 36，L3 模型接口 18，L4 运行时与工具 45，L5 宿主与进程
+        16。L6 桌面场景和手动真实模型评测另计。
+      </p>
+      <h2>5. 验收对照</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>路线图验收项</th>
+            <th>依据</th>
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>真实模型运行双模板</td>
+            <td>
+              deepseek-flash 在 01 用 6 轮、09 用 5 轮生成草稿，负责人、日期及待决项与原文相符
+            </td>
+            <td><strong class="ok">通过</strong></td>
+          </tr>
+          <tr>
+            <td>重启还原时间线</td>
+            <td>周报 17 条、会议 23 条事件均符合快照。重启前后文本和原始事件一致</td>
+            <td><strong class="ok">通过</strong></td>
+          </tr>
+          <tr>
+            <td>发布包排除测试代码</td>
+            <td>发布包和测试包做双向检查，模拟泄漏样本被拦截</td>
+            <td><strong class="ok">通过</strong></td>
+          </tr>
+          <tr>
+            <td>提示词迭代</td>
+            <td>从 a4691d9 的引用格式要求，到 ea1687c 对成功工具结果逐行校验</td>
+            <td><strong class="ok">通过</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>6. 决策与遗留</h2>
+      <h3>本周决策</h3>
+      <ul>
+        <li>引用回放保留任务当时的内容，避免源文件更新后篡改历史依据。</li>
+        <li>
+          构建期选择模型，测试包有独立标识和输出目录。保留基线发布包检查，另跑双模板任务场景。
+        </li>
+      </ul>
+      <h3>遗留问题</h3>
+      <ul>
+        <li>01 有一次读取失败。最终引用全部有先前成功获取的证据，单次验收不能推断稳定性。</li>
+        <li>
+          <span class="warn">本报告记录本机结果。</span> 远端状态以 PR 检查为准。第 6
+          周才开放批准写入。
+        </li>
+      </ul>
+      <h2>7. 下周计划</h2>
+      <ul>
+        <li>提取 PDF 文本并区分扫描件。</li>
+        <li>建立 FTS5 增量索引，实现跳转到当前文件对应行或页。</li>
+        <li>用最小评测工具比较检索片段预算。</li>
+      </ul>
+      <h2>8. AI 协作记录</h2>
+      <ul>
+        <li>AI 编写宿主注入、打包检查、verify-timeline.ts 和录屏，实跑两种构建与 01、09。</li>
+        <li>维护者确认推进计划。构建和工作流变更在普通 PR 列明，供人工检查。</li>
+        <li>首次测试包缺少根清单，补入 package.json 后打包通过。未记录人工否决的方案。</li>
+      </ul>
+      <footer>
+        数据范围为 <code>3702c65..b786bd2</code>。提交与文件清单来自 git log --oneline 和 git diff
+        --stat、--name-status。测试取自上表命令与<a
+          href="https://github.com/yueyao/my-jarvis-app/actions/workflows/ci-holdout.yml"
+          >桌面验收工作流</a
+        >。<a href="../roadmap.md">查看路线图</a>
+      </footer>
+    </main>
+  </body>
+</html>

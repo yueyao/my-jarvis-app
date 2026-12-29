@@ -83,7 +83,7 @@
 
 ## 4. 测试设施设计
 
-测试专用的辅助代码放在仓库根目录的 `test/support/`，不进入应用构建；会随测试构建进入应用的模拟模型放在 `src/core/llm/`。`test/` 目录在第 2 周加入 `tsconfig.json` 和 lint 范围，辅助代码自身也要有测试。下列接口为设计示意，以实现时的代码为准。
+测试专用的辅助代码放在仓库根目录的 `test/support/`，不进入发布包。会随测试构建进入应用的模拟模型放在 `src/core/llm/`。`test/` 目录在第 2 周加入 `tsconfig.json` 和 lint 范围，辅助代码自身也要有测试。下列接口为设计示意，以实现时的代码为准。
 
 ### T1 网络拦截 · 第 2 周
 
@@ -156,14 +156,16 @@
 
 ### T8 测试构建 · 第 4 周
 
-- **构建开关**：`electron.vite.config.ts` 通过 `define` 注入构建期常量 `__JARVIS_TEST_BUILD__`。为 `true` 时主进程用 T3 替换 DeepSeek Provider，脚本从测试构建内置的场景文件读取。
-- **命令**：`npm run pack:test` 打测试构建；`npm run pack:mac` 打发布构建。
-- **发布检查**：`scripts/ci/check-release-build.mjs` 在发布构建的 asar 中搜索测试替身独有的标识字符串，找到即失败。
+- `npm run pack:mac` 使用默认构建，输出 `dist/mac*/My Jarvis.app`。宿主用 DeepSeek。发布包的工作区与宿主冒烟测试仍由 `npm run test:packaged` 运行。
+- `npm run pack:test` 使用 `jarvis-test` 构建模式和独立应用 ID，输出 `dist/test/mac*/My Jarvis Test.app`。仅此模式下，`electron.vite.config.ts` 把构建期常量 `__JARVIS_TEST_BUILD__` 置为真，给主进程和宿主加载 T1，并为宿主提供 `test/support/packaged-provider.ts`。每个任务按模板新建 T3 实例，脚本与运行时快照测试共用。没有运行时模型开关。
+- 两种打包命令都执行 `scripts/ci/check-release-build.mjs`。它读取 ASAR 的应用文件，含归档索引指向的解包文件。发布包必须含 DeepSeek 接口且没有模拟模型、网络拦截和场景标记。测试包必须满足反向条件，防止标记失效后漏检。
 - **说明**：`electron.vite.config.ts` 和 `scripts/ci/` 是受保护路径，这部分只能由人工 PR 修改。
 
 ### T9 端到端场景 · 第 4 周起逐步增加
 
-- **位置**：现有 `scripts/ci/verify-packaged.mjs` 扩展为场景列表，每个场景一个函数，共用启动、截图和清理逻辑。
+- 发布版冒烟检查保留在 `scripts/ci/verify-packaged.mjs`，CI 仍优先使用基线版本。新增的测试包场景在 `test/support/verify-timeline.ts`，由同一 macOS 作业单独执行。
+- 先运行 `npm run pack:test`，再运行 `npm run test:timeline`。在临时配置中选择 01 和 09 的副本，使用合成密钥，经界面授权并提交。通过 IPC 取回事件，与原有运行时快照只读比对。关闭应用并改写副本，再次启动后核对文本、原始事件及引用原文。脚本不预写数据库。
+- 默认将截图保存至 `dist/verification/`。本地可选 `npm run test:timeline -- --record`，使用 Playwright 的 FFmpeg 录制每次启动。录制时会为阅读停留，CI 不录制。
 - **场景**：
 
   | 场景                                             | 周次     |

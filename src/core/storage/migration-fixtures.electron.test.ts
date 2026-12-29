@@ -37,7 +37,10 @@ const userTables = (db: Database.Database) =>
     .map(({ name }) => name)
 
 const rows = (db: Database.Database, table: string) =>
-  db.prepare(`SELECT * FROM "${table}" ORDER BY rowid`).all()
+  db.prepare(`SELECT * FROM "${table}" ORDER BY rowid`).all() as Record<string, unknown>[]
+
+const pick = (row: Record<string, unknown>, keys: string[]) =>
+  Object.fromEntries(keys.map((key) => [key, row[key]]))
 
 test('keeps a fixture for every schema version an older install can be on', () => {
   assert.deepEqual(
@@ -72,9 +75,18 @@ for (const { file, version } of fixtures) {
 
       migrate(db)
       assert.equal(db.pragma('user_version', { simple: true }), migrations.length)
+      // Added columns take their declared defaults, so old rows keep their values.
       for (const [table, data] of Object.entries(before)) {
-        assert.deepEqual(rows(db, table), data, table)
+        assert.deepEqual(
+          rows(db, table).map((row) => pick(row, Object.keys(data[0] ?? {}))),
+          data,
+          table
+        )
       }
+      assert.deepEqual(
+        rows(db, 'tasks').map((row) => pick(row, ['template', 'request'])),
+        before.tasks?.map(() => ({ template: 'weekly_report', request: '' }))
+      )
       assert.deepEqual(db.pragma('foreign_key_check'), [])
       assert.equal(db.pragma('integrity_check', { simple: true }), 'ok')
       assert.throws(() => db.exec('DELETE FROM task_events'), /append-only/)

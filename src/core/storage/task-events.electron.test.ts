@@ -21,7 +21,7 @@ function withTask(
   context.after(() => db.close())
   const workspace = createWorkspaceRepository(db).save(directory)
   const tasks = createTaskRepository(db)
-  const task = tasks.create(workspace.id)
+  const task = tasks.create(workspace.id, 'weekly_report', 'Summarize the workspace.')
   body({ tasks, taskId: task.id, workspace: workspace.path })
 }
 

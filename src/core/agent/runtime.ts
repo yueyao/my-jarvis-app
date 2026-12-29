@@ -1,5 +1,11 @@
 import type { ArtifactDraft } from '../../shared/agent-events.ts'
-import type { ChatMessage, Provider, ToolCall, ToolDefinition } from '../llm/provider.ts'
+import type {
+  AssistantMessage,
+  ChatMessage,
+  Provider,
+  ToolCall,
+  ToolDefinition
+} from '../llm/provider.ts'
 import { ProviderError } from '../llm/provider.ts'
 
 export interface RuntimeLimits {
@@ -80,21 +86,22 @@ async function executeWithTimeout(
 }
 
 async function runTurn(options: RunOptions, messages: ChatMessage[], step: number) {
-  let text = ''
-  let toolCalls: ToolCall[] = []
+  let message: AssistantMessage | undefined
   let tokensUsed = 0
   for await (const event of options.provider.stream({
-    messages,
+    messages: [...messages],
     tools: options.tools,
     ...(options.signal ? { signal: options.signal } : {})
   })) {
     if (event.type !== 'done') continue
-    text = event.message.content
-    toolCalls = event.message.toolCalls ?? []
+    message = event.message
     if (event.usage) tokensUsed = event.usage.promptTokens + event.usage.completionTokens
   }
-  if (text) options.onText?.(step, text)
-  return { text, toolCalls, tokensUsed }
+  if (!message) throw new ProviderError('bad_response')
+  if (message.content) options.onText?.(step, message.content)
+  // Preserve provider-required fields in memory only, outside the audit stream.
+  messages.push(message)
+  return { toolCalls: message.toolCalls ?? [], tokensUsed }
 }
 
 /** Feeds tool outcomes back to the model; only timeouts and cancellation end the run. */
@@ -141,7 +148,6 @@ export async function runAgent(options: RunOptions): Promise<RunKind> {
     try {
       const turn = await runTurn(options, messages, step)
       tokensUsed += turn.tokensUsed > 0 ? turn.tokensUsed : limits.estimatedTokensPerStep
-      pushAssistantMessage(messages, turn)
       const stopped = await settleToolCalls(options, messages, turn.toolCalls, step, limits)
       if (stopped) return stopped
       const draft = options.currentDraft()
@@ -154,17 +160,6 @@ export async function runAgent(options: RunOptions): Promise<RunKind> {
     }
   }
   return failed('max_steps', `Reached the ${limits.maxSteps}-step limit without a draft`)
-}
-
-function pushAssistantMessage(
-  messages: ChatMessage[],
-  turn: { text: string; toolCalls: ToolCall[] }
-): void {
-  messages.push({
-    role: 'assistant',
-    content: turn.text,
-    ...(turn.toolCalls.length > 0 ? { toolCalls: turn.toolCalls } : {})
-  })
 }
 
 // Only model failures are an outcome of the run. Anything else, such as an event that

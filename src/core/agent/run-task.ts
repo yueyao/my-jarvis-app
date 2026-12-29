@@ -1,3 +1,4 @@
+import { createEvidence } from '../../shared/evidence.ts'
 import type { ArtifactDraft } from '../../shared/agent-events.ts'
 import {
   guardReasons,
@@ -9,6 +10,9 @@ import type { Provider } from '../llm/provider.ts'
 import type { createTaskRepository } from '../storage/task-repo.ts'
 import { createToolRegistry } from '../tools/registry.ts'
 import { runAgent, type RunKind, type RuntimeLimits } from './runtime.ts'
+import { withPlan } from './plan.ts'
+import { checkDraft } from './draft-check.ts'
+import type { TemplateId } from '../../shared/agent-templates.ts'
 
 export interface RunTaskOptions {
   tasks: ReturnType<typeof createTaskRepository>
@@ -17,6 +21,8 @@ export interface RunTaskOptions {
   taskId: string
   systemPrompt: string
   userMessage: string
+  /** When set, the draft is checked against this template before it can be approved. */
+  template?: TemplateId
   limits?: Partial<RuntimeLimits>
   signal?: AbortSignal
   /** Called after each event commits, with its sequence; the host forwards it to main. */
@@ -35,12 +41,14 @@ export interface RunTaskResult {
  */
 export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
   const { tasks, taskId } = options
+  const evidence = createEvidence()
   let appended = 0
   let draft: ArtifactDraft | null = null
   let step = 0
 
   const append = (type: AgentEventType, payload: unknown) => {
     const sequence = tasks.appendEvent(taskId, type, parseAgentEvent(type, payload))
+    if (type === 'tool_result') evidence.record(payload)
     appended += 1
     options.onEventAppended?.(sequence)
   }
@@ -48,9 +56,19 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
   const registry = createToolRegistry({
     workspace: options.workspace,
     captureDraft: (captured) => {
+      const check = options.template ? checkDraft(captured, options.template, evidence) : null
+      if (check && !check.ok) {
+        throw new RangeError(
+          `Draft rejected. ${check.issues.map((issue) => issue.detail).join('\n')}\nFix every issue and call propose_draft again.`
+        )
+      }
       draft = captured
     }
   })
+
+  const tools = options.template
+    ? withPlan(registry, (plan) => append('plan_created', plan))
+    : registry
 
   tasks.transition(taskId, 'RUNNING')
   let kind: RunKind
@@ -59,8 +77,8 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
       provider: options.provider,
       systemPrompt: options.systemPrompt,
       userMessage: options.userMessage,
-      tools: registry.definitions,
-      executeTool: (name, input) => registry.execute(name, input),
+      tools: tools.definitions,
+      executeTool: (name, input) => tools.execute(name, input),
       currentDraft: () => draft,
       ...(options.signal ? { signal: options.signal } : {}),
       ...(options.limits ? { limits: options.limits } : {}),
@@ -75,7 +93,13 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
         append(
           'tool_result',
           result.ok
-            ? { step: current, callId: call.id, name: call.name, ok: true, result: result.result }
+            ? {
+                step: current,
+                callId: call.id,
+                name: call.name,
+                ok: true,
+                result: result.result
+              }
             : {
                 step: current,
                 callId: call.id,
@@ -85,12 +109,12 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
               }
         )
     })
+    finish(tasks, taskId, kind, step, append)
   } catch (error) {
     markFailed(tasks, taskId)
     throw error
   }
 
-  finish(tasks, taskId, kind, step, append)
   return { kind, events: appended }
 }
 

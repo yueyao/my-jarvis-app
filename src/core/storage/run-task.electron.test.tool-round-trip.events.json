@@ -4,7 +4,9 @@
     "sequence": 1,
     "type": "task_created",
     "payload": {
-      "status": "PENDING"
+      "status": "PENDING",
+      "template": "weekly_report",
+      "request": "Summarize the workspace."
     },
     "createdAt": "<time>"
   },
@@ -34,6 +36,59 @@
     "payload": {
       "step": 1,
       "callId": "call_1",
+      "name": "submit_plan",
+      "args": {
+        "steps": [
+          "查找项目进展",
+          "整理周报"
+        ]
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 5,
+    "type": "plan_created",
+    "payload": {
+      "steps": [
+        "查找项目进展",
+        "整理周报"
+      ]
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 6,
+    "type": "tool_result",
+    "payload": {
+      "step": 1,
+      "callId": "call_1",
+      "name": "submit_plan",
+      "ok": true,
+      "result": {
+        "accepted": true
+      }
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 7,
+    "type": "step_started",
+    "payload": {
+      "step": 2
+    },
+    "createdAt": "<time>"
+  },
+  {
+    "taskId": "<id-1>",
+    "sequence": 8,
+    "type": "tool_called",
+    "payload": {
+      "step": 2,
+      "callId": "call_2",
       "name": "search_docs",
       "args": {
         "query": "duplicate filenames"
@@ -43,11 +98,11 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 5,
+    "sequence": 9,
     "type": "tool_result",
     "payload": {
-      "step": 1,
-      "callId": "call_1",
+      "step": 2,
+      "callId": "call_2",
       "name": "search_docs",
       "ok": true,
       "result": {
@@ -66,20 +121,20 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 6,
+    "sequence": 10,
     "type": "step_started",
     "payload": {
-      "step": 2
+      "step": 3
     },
     "createdAt": "<time>"
   },
   {
     "taskId": "<id-1>",
-    "sequence": 7,
+    "sequence": 11,
     "type": "tool_called",
     "payload": {
-      "step": 2,
-      "callId": "call_2",
+      "step": 3,
+      "callId": "call_3",
       "name": "read_chunk",
       "args": {
         "path": "notes.md",
@@ -91,11 +146,11 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 8,
+    "sequence": 12,
     "type": "tool_result",
     "payload": {
-      "step": 2,
-      "callId": "call_2",
+      "step": 3,
+      "callId": "call_3",
       "name": "read_chunk",
       "ok": true,
       "result": {
@@ -111,26 +166,26 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 9,
+    "sequence": 13,
     "type": "step_started",
     "payload": {
-      "step": 3
+      "step": 4
     },
     "createdAt": "<time>"
   },
   {
     "taskId": "<id-1>",
-    "sequence": 10,
+    "sequence": 14,
     "type": "tool_called",
     "payload": {
-      "step": 3,
-      "callId": "call_3",
+      "step": 4,
+      "callId": "call_4",
       "name": "propose_draft",
       "args": {
-        "report": "Result: offline import processed 48 records.",
+        "report": "# 本周进展\n离线导入处理了全部 48 条示例记录。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\nMira 将测试重名文件。[notes.md:L3]",
         "actions": [
           {
-            "task": "Test duplicate filenames",
+            "task": "测试重名文件 [notes.md:L3]",
             "owner": "Mira",
             "due": "2026-12-01"
           }
@@ -141,16 +196,16 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 11,
+    "sequence": 15,
     "type": "tool_result",
     "payload": {
-      "step": 3,
-      "callId": "call_3",
+      "step": 4,
+      "callId": "call_4",
       "name": "propose_draft",
       "ok": true,
       "result": {
         "accepted": true,
-        "reportCharacters": 44,
+        "reportCharacters": 83,
         "actionCount": 1
       }
     },
@@ -158,14 +213,14 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 12,
+    "sequence": 16,
     "type": "draft_proposed",
     "payload": {
-      "step": 3,
-      "report": "Result: offline import processed 48 records.",
+      "step": 4,
+      "report": "# 本周进展\n离线导入处理了全部 48 条示例记录。[notes.md:L2]\n# 风险与待决\n暂无\n# 下一步\nMira 将测试重名文件。[notes.md:L3]",
       "actions": [
         {
-          "task": "Test duplicate filenames",
+          "task": "测试重名文件 [notes.md:L3]",
           "owner": "Mira",
           "due": "2026-12-01"
         }
@@ -175,7 +230,7 @@
   },
   {
     "taskId": "<id-1>",
-    "sequence": 13,
+    "sequence": 17,
     "type": "task_status_changed",
     "payload": {
       "previousStatus": "RUNNING",

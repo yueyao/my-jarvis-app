@@ -163,6 +163,13 @@ jobs:
           else
             node "$script"
           fi
+      - name: Package the isolated test app and verify both task timelines
+        id: timeline
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run pack:test
+          npm run test:timeline
       - name: Save desktop screenshots
         id: evidence
         if: ${{ !cancelled() && steps.smoke.outcome != 'skipped' }}
@@ -180,6 +187,7 @@ jobs:
           COVERAGE: ${{ steps.coverage.outcome }}
           TESTS: ${{ steps.tests.outcome }}
           PACKAGE: ${{ steps.package.outcome }}
+          TIMELINE: ${{ steps.timeline.outcome }}
           SMOKE: ${{ steps.smoke.outcome }}
           EVIDENCE: ${{ steps.evidence.outputs.artifact-url }}
         run: |
@@ -194,5 +202,6 @@ jobs:
             echo "| 单元测试与评测夹具 | $TESTS |"
             echo "| 类型检查、构建与打包 | $PACKAGE |"
             echo "| 工作区授权与重启恢复 | $SMOKE |"
+            echo "| 测试包隔离、双模板时间线与引用回放 | $TIMELINE |"
             if [[ -n "$EVIDENCE" ]]; then echo; echo "[下载桌面截图]($EVIDENCE)"; fi
           } >> "$GITHUB_STEP_SUMMARY"

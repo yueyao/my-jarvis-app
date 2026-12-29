@@ -5,7 +5,7 @@ import type { ChatRequest, FinishReason, Provider, StreamEvent, ToolCall } from 
 // network and never depends on wall-clock time except where a test asks for it.
 
 export type MockStep =
-  | { kind: 'tool_call'; name: string; args: unknown; callId?: string }
+  | { kind: 'tool_call'; name: string; args: unknown; callId?: string; reasoning?: string }
   | { kind: 'text'; text: string; chunks?: number }
   | { kind: 'error'; code: 'unauthorized' | 'rate_limited' | 'network' | 'timeout' }
   | { kind: 'hang' }
@@ -82,6 +82,7 @@ async function* emit(
     message: {
       role: 'assistant',
       content: response.text,
+      ...(step.kind === 'tool_call' && step.reasoning ? { reasoning: step.reasoning } : {}),
       ...(response.toolCalls.length > 0 ? { toolCalls: response.toolCalls } : {})
     }
   }

@@ -21,6 +21,8 @@ export interface Task {
   id: string
   workspaceId: string
   status: TaskStatus
+  template: 'weekly_report' | 'meeting_followup'
+  request: string
   createdAt: string
 }
 
