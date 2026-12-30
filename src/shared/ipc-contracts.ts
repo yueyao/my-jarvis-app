@@ -1,3 +1,4 @@
+import type { ApprovalRequest, ApprovalResult } from './delivery'
 import type { ApiKeyStatus } from './api-key'
 import type { ConsentStatus, GrantConsentRequest } from './consent'
 import type { TemplateId } from './agent-templates'
@@ -14,6 +15,7 @@ export interface JarvisApi {
   revokeConsent(workspaceId: string): Promise<ConsentStatus>
   listTasks(workspaceId: string): Promise<Task[]>
   createTask(request: CreateTaskInput): Promise<Task>
+  decideDraft(request: ApprovalRequest): Promise<ApprovalResult>
   locateSource(request: { taskId: string; label: string }): Promise<SourcePreview>
   listTaskEvents(taskId: string): Promise<TaskEvent[]>
   startTask(taskId: string): Promise<void>

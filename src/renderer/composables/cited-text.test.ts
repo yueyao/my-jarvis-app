@@ -17,3 +17,24 @@ test('keeps citation spelling and surrounding text while targeting the canonical
   assert.equal(new Set(parts.map((part) => part.key)).size, parts.length)
   assert.equal(lines[2]?.parts[0]?.text, '未解析 [a:L0] <b>原样</b>')
 })
+
+test('renders the report Markdown subset while keeping HTML inert, citations active and CSV cells literal', () => {
+  const text = '- **检查** `A` <img src="remote"> [notes.md:L2]'
+  const [row] = citedLines(text, true)
+  assert.ok(row)
+  assert.equal(row.bullet, true)
+  assert.deepEqual(
+    row.parts.map((part) => [part.style, part.text, part.target]),
+    [
+      ['strong', '检查', null],
+      ['plain', ' ', null],
+      ['code', 'A', null],
+      ['plain', ' <img src="remote"> ', null],
+      ['plain', '[notes.md:L2]', 'notes.md:L2']
+    ]
+  )
+  const [cell] = citedLines(text, false)
+  assert.equal(cell?.bullet, false)
+  assert.equal(cell?.parts.map((part) => part.text).join(''), text)
+  assert.equal(citedLines('**未闭合', true)[0]?.parts[0]?.text, '**未闭合')
+})

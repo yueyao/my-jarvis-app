@@ -1,9 +1,10 @@
 import { planSchema } from '../../shared/agent-events.ts'
-import type { ToolDefinition } from '../llm/provider.ts'
+import { agentRestriction, type RegisteredTool } from '../tools/risk.ts'
 import type { ToolExecution } from './runtime.ts'
 
-const submitPlan: ToolDefinition = {
+const submitPlan: RegisteredTool = {
   name: 'submit_plan',
+  risk: 'read',
   description:
     'Submit a short user-facing list of intended actions once before reading files or drafting.',
   parameters: planSchema.toJSONSchema()
@@ -16,7 +17,7 @@ function invalid(message: string): ToolExecution {
 // Planning is a runtime operation. It grants no additional workspace access.
 export function withPlan(
   registry: {
-    definitions: ToolDefinition[]
+    definitions: RegisteredTool[]
     execute(name: string, input: unknown): ToolExecution | Promise<ToolExecution>
   },
   record: (plan: { steps: string[] }) => void
@@ -29,6 +30,8 @@ export function withPlan(
         if (!accepted) return invalid('Call submit_plan before any other tool.')
         return registry.execute(name, input)
       }
+      const restriction = agentRestriction(submitPlan.risk)
+      if (restriction) return restriction
       if (accepted)
         return invalid('A plan was already accepted. Continue with the workspace tools.')
       const parsed = planSchema.safeParse(input)

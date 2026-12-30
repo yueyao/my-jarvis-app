@@ -6,6 +6,7 @@ import { createConsentRepository } from '../core/storage/consent-repo'
 import { createTaskRepository } from '../core/storage/task-repo'
 import { openDatabase } from '../core/storage/db'
 import { createWorkspaceRepository } from '../core/storage/workspace-repo'
+import { registerApprovalIpc } from './ipc/approval.ipc'
 import { registerConsentIpc } from './ipc/consent.ipc'
 import { registerSettingsIpc } from './ipc/settings.ipc'
 import { registerSourceIpc } from './ipc/source.ipc'
@@ -91,6 +92,9 @@ app
     registerSettingsIpc(ipcMain, () => window, rendererUrl, secrets)
     registerConsentIpc(ipcMain, () => window, rendererUrl, consents)
     const tasks = createTaskRepository(db)
+    const notifyTaskChanged = (taskId: string) =>
+      window?.webContents.send(taskChannels.changed, taskId)
+    registerApprovalIpc(ipcMain, () => window, rendererUrl, db, notifyTaskChanged)
     registerSourceIpc(ipcMain, () => window, rendererUrl, tasks)
     registerTaskIpc(ipcMain, () => window, rendererUrl, {
       tasks,
@@ -99,7 +103,7 @@ app
       readApiKey: secrets.read,
       workspacePath: (workspaceId) =>
         workspaces.list().find((workspace) => workspace.id === workspaceId)?.path,
-      notifyTaskChanged: (taskId) => window?.webContents.send(taskChannels.changed, taskId)
+      notifyTaskChanged
     })
     app.on('activate', () => {
       if (!window) openWindow().catch(reportStartupError)

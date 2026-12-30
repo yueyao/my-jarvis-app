@@ -25,3 +25,5 @@ export const taskChannels = {
 } as const
 
 export const sourceChannels = { locate: 'source:locate' } as const
+
+export const approvalChannels = { decide: 'approval:decide' } as const
