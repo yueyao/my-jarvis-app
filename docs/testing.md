@@ -165,6 +165,8 @@
 
 - 发布版冒烟检查保留在 `scripts/ci/verify-packaged.mjs`，CI 仍优先使用基线版本。新增的测试包场景在 `test/support/verify-timeline.ts`，由同一 macOS 作业单独执行。
 - 先运行 `npm run pack:test`，再运行 `npm run test:timeline`。在临时配置中选择 01、08 和 09 的副本，使用合成密钥，经界面授权并提交。通过 IPC 取回事件，与原有运行时快照只读比对。关闭应用并改写副本，再次启动后核对文本、原始事件及引用原文。侧栏要显示更改后的行或 PDF 页，并保留原始引用片段。脚本不预写数据库。
+- 第 6 周在重启验收后通过 `test/support/verify-delivery.ts` 核对报告预览、Markdown 源码和 CSV 表格。01 单击批准，08 双击批准，两例再各发两次审批请求，核对相对路径、文件数量、内容和报告修改时间。09 拒绝，工作区保持不变。每次决定仅追加审批事件和状态变化。
+- `src/core/delivery/writer.test.ts` 注入写入与重命名错误。`src/main/ipc/approval.ipc.electron.test.ts` 验证调用方、草稿版本、重复审批和数据库回滚。新增的批准与拒绝事件快照只在显式更新时生成。
 - 默认将截图保存至 `dist/verification/`。本地可选 `npm run test:timeline -- --record`，使用 Playwright 的 FFmpeg 录制每次启动。录制时会为阅读停留，CI 不录制。
 - **场景**：
 

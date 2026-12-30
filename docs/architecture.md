@@ -39,6 +39,12 @@
 
 时间线从事件读取当时的原文。侧栏另经 `source:locate` 请求当前文字，只传任务 ID 和已保存的引用标签。主进程验证请求来源，从草稿与成功工具记录反查位置，校验工作区路径后读取当前文件，只返回选中范围和相邻文本行。侧栏数据不会回传模型或覆盖历史事件。
 
+## 审批与交付
+
+[ADR-0005](./adr/0005-主进程审批与幂等交付.md) 记录审批边界。工具风险分为读取、写入和外发。宿主只分派读取类操作。生成计划或草稿只记录任务事件，写入工作区必须经主窗口的 `approval:decide`。渲染层传任务 ID、草稿事件序号与决定。主进程从已提交事件读取内容，从任务记录查工作区。
+
+审批决定与最终状态在同一 SQLite 事务中追加。拒绝只改应用数据库。批准在工作区的 `Jarvis-Output` 下创建临时目录，写齐报告和 CSV，再重命名整个目录为任务 UUID。该保留目录不参与检索。已完成的同一审批返回相对路径。目录发布后若数据库提交失败，再次批准会核对原有文件，内容冲突时保留原状。
+
 ## 目录
 
 `（占位）` 表示文件已创建但尚未实现，括号内为计划实现的周次。
@@ -73,10 +79,11 @@ src/
 │   ├── indexer/               分词、MD/TXT/PDF 提取、按需增量同步
 │   └── delivery/
 │       ├── path-guard.ts      工作区路径守卫
-│       └── writer.ts          原子写入与幂等交付（占位，W6）
+│       ├── approval.ts        审批事务、草稿版本与幂等处理
+│       └── writer.ts          CSV 序列化、临时目录发布和失败清理
 ├── main/
 │   ├── index.ts               生命周期与窗口
-│   ├── ipc/                   workspace、settings、consent、task、source 已实现，approval 占位（W6）
+│   ├── ipc/                   workspace、settings、consent、task、source、approval
 │   ├── security/              ipc-guard、log-sanitizer、secret-store（均已实现）
 │   ├── workers/               预留目录，索引写入在 Agent 宿主执行
 │   ├── agent-host/
@@ -88,7 +95,7 @@ src/
     ├── api/                   window.jarvisApi 包装
     ├── composables/           可在 Node 下测试的界面状态逻辑
     ├── stores/                预留的 Pinia 状态层，时间线投影在 composables/timeline.ts
-    ├── components/            时间线、引用原文、密钥设置、隐私告知，审批占位（W6）
+    ├── components/            时间线、引用原文、密钥设置、隐私告知、交付预览与审批
     └── views/                 页面
 
 eval/                          评测用例与 Eval CLI，见 eval/README.md

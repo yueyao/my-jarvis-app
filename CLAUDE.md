@@ -59,7 +59,7 @@ Key invariants:
 
 ## Current state
 
-The [15-week roadmap](docs/roadmap.md) has reached week 5. Workspace consent, the DeepSeek provider, the isolated Agent host, bounded tool loop, weekly and meeting templates, task IPC, timeline and recorded citations are implemented. Workspace tools use a local FTS5 index for Markdown and TXT lines and PDF pages. The source drawer compares selected positions with recorded excerpts. Approval writes and interrupted-task recovery are still planned. The timeline reads committed events through Vue composables.
+The [15-week roadmap](docs/roadmap.md) has reached week 6. Workspace consent, the DeepSeek provider, the isolated Agent host, bounded tool loop, weekly and meeting templates, task IPC, timeline and recorded citations are implemented. Workspace tools use a local FTS5 index for Markdown and TXT lines and PDF pages. The source drawer compares selected positions with recorded excerpts. Only main can publish a reviewed proposal. Approval IPC accepts a task ID, draft sequence and decision. The reserved workspace directory `Jarvis-Output/<task UUID>/` is excluded from retrieval. See [ADR-0005](docs/adr/0005-主进程审批与幂等交付.md). Interrupted-task recovery is planned for week 7. The timeline reads committed events through Vue composables.
 
 Run `npm run pack:mac && npm run test:packaged` for the release smoke check and `npm run pack:test && npm run test:timeline` for the three scripted desktop scenarios. Build-time provider selection is confined to the host entry. The release and test archives are checked separately. See [testing.md](docs/testing.md) for T8 and T9.
 

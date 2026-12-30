@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>周报 0006｜审批与文件交付</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1d1d1f;
+        --muted: #6b6b70;
+        --line: #e3e3e8;
+        --accent: #0b5cad;
+        --ok: #1a7f37;
+        --warn: #9a6700;
+        --bad: #b42318;
+        --code-bg: #f5f5f7;
+        --card: #fafafc;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111113;
+          --fg: #ececf1;
+          --muted: #9a9aa2;
+          --line: #2b2b31;
+          --accent: #6cb0ff;
+          --ok: #4ac26b;
+          --warn: #d4a72c;
+          --bad: #ff7b72;
+          --code-bg: #1b1b20;
+          --card: #17171b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 40px 20px 80px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.75 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Hiragino Sans GB',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.3;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 44px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 17px;
+        margin: 26px 0 8px;
+      }
+      p,
+      li {
+        margin: 8px 0;
+      }
+      .subtitle {
+        color: var(--muted);
+        margin: 0 0 24px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 14px 0;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        background: var(--card);
+        font-weight: 600;
+      }
+      code {
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 13.5px;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .card .k {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card .v {
+        font-size: 24px;
+        font-weight: 650;
+        margin-top: 2px;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      blockquote {
+        margin: 14px 0;
+        padding: 10px 16px;
+        border-left: 3px solid var(--accent);
+        background: var(--card);
+        color: var(--muted);
+      }
+      .file-list {
+        font-size: 14px;
+      }
+      .file-list li {
+        margin: 4px 0;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        margin-left: 6px;
+      }
+      footer {
+        margin-top: 56px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+<h1>周报 0006｜审批与文件交付</h1>
+<p class="subtitle">第 6 周 · 2026-12-30 · v0.0.1 · <a href="../devlog/0006-审批与文件交付.md">Devlog 0006</a> · <a href="../adr/0005-主进程审批与幂等交付.md">ADR-0005</a></p>
+<div class="cards"><div class="card"><div class="k">功能与测试提交</div><div class="v">1</div></div><div class="card"><div class="k">本机测试</div><div class="v">232 / 232</div></div><div class="card"><div class="k">改动行覆盖率</div><div class="v">100%</div></div><div class="card"><div class="k">桌面场景</div><div class="v">3 / 3</div></div></div>
+<h2>1. 本周结论</h2>
+<p>用户可以先核对报告源码、预览和行动清单，再决定是否保存。打包应用中，项目周报批准后生成两个文件，连续批准只保留一份，会议跟进拒绝后工作区没有变化。故障注入也验证了目录发布成功、数据库提交失败时的补记流程。运行中断后的自动恢复留到第 7 周。</p>
+<h2>2. 交付清单</h2>
+<table><thead><tr><th>类别</th><th>内容</th><th>验证</th></tr></thead><tbody>
+<tr><td>功能</td><td>报告双视图、行动表格、引用定位</td><td>合成周报与会议记录，键盘与鼠标</td></tr>
+<tr><td>功能</td><td>审批、路径复核、目录发布</td><td>正常批准、双击、重复请求、拒绝</td></tr>
+<tr><td>功能</td><td>工具风险分级</td><td>模拟模型请求写入与外发均被阻止</td></tr>
+<tr><td>测试设施</td><td>文件系统故障、事务失败、事件快照、T9</td><td>本机测试与两种打包</td></tr>
+<tr><td>文档</td><td>架构、测试策略、路线图、ADR、开发记录与截图</td><td>本地链接和周报布局检查</td></tr>
+</tbody></table>
+<h2>3. 代码变更</h2>
+<p>统计范围为 <code>da4d334..8fbfdc4</code>，从第 5 周合并提交到第 6 周功能和测试提交。后续文档单独提交。30 files changed, 1824 insertions(+), 74 deletions(-)。</p>
+<pre><code>8fbfdc4 feat: review drafts and publish approved reports and CSV together #ADR-0005
+git diff --stat da4d334..8fbfdc4</code></pre>
+<h3>计划风险检查与发送给 Provider 的工具字段</h3><ul class="file-list">
+<li>修改 <code>src/<wbr>core/<wbr>agent/<wbr>plan.<wbr>ts</code></li>
+<li>修改 <code>src/<wbr>core/<wbr>agent/<wbr>run-<wbr>task.<wbr>ts</code></li>
+</ul>
+<h3>审批事务、CSV 生成、原子目录发布与故障测试</h3><ul class="file-list">
+<li>新增 <code>src/<wbr>core/<wbr>delivery/<wbr>approval.<wbr>ts</code></li>
+<li>新增 <code>src/<wbr>core/<wbr>delivery/<wbr>writer.<wbr>test.<wbr>ts</code></li>
+<li>修改 <code>src/<wbr>core/<wbr>delivery/<wbr>writer.<wbr>ts</code></li>
+</ul>
+<h3>工具风险声明、执行前校验与输出目录过滤</h3><ul class="file-list">
+<li>修改 <code>src/<wbr>core/<wbr>tools/<wbr>list-<wbr>files.<wbr>ts</code></li>
+<li>修改 <code>src/<wbr>core/<wbr>tools/<wbr>registry.<wbr>ts</code></li>
+<li>新增 <code>src/<wbr>core/<wbr>tools/<wbr>risk.<wbr>test.<wbr>ts</code></li>
+<li>新增 <code>src/<wbr>core/<wbr>tools/<wbr>risk.<wbr>ts</code></li>
+</ul>
+<h3>审批 IPC 注册、窗口验证、两份事件快照及数据库回滚</h3><ul class="file-list">
+<li>修改 <code>src/<wbr>main/<wbr>index.<wbr>ts</code></li>
+<li>新增 <code>src/<wbr>main/<wbr>ipc/<wbr>approval.<wbr>ipc.<wbr>electron.<wbr>test.<wbr>approved.<wbr>events.<wbr>json</code></li>
+<li>新增 <code>src/<wbr>main/<wbr>ipc/<wbr>approval.<wbr>ipc.<wbr>electron.<wbr>test.<wbr>rejected.<wbr>events.<wbr>json</code></li>
+<li>新增 <code>src/<wbr>main/<wbr>ipc/<wbr>approval.<wbr>ipc.<wbr>electron.<wbr>test.<wbr>ts</code></li>
+<li>修改 <code>src/<wbr>main/<wbr>ipc/<wbr>approval.<wbr>ipc.<wbr>ts</code></li>
+</ul>
+<h3>提供审批操作</h3><ul class="file-list">
+<li>修改 <code>src/<wbr>preload/<wbr>index.<wbr>ts</code></li>
+</ul>
+<h3>封装审批请求</h3><ul class="file-list">
+<li>修改 <code>src/<wbr>renderer/<wbr>api/<wbr>tasks.<wbr>ts</code></li>
+</ul>
+<h3>报告与表格预览、引用和审批按钮</h3><ul class="file-list">
+<li>修改 <code>src/<wbr>renderer/<wbr>components/<wbr>CitedText.<wbr>vue</code></li>
+<li>修改 <code>src/<wbr>renderer/<wbr>components/<wbr>DraftApproval.<wbr>vue</code></li>
+<li>修改 <code>src/<wbr>renderer/<wbr>components/<wbr>TimelineView.<wbr>vue</code></li>
+</ul>
+<h3>格式化、审批状态、事件投影与单元测试</h3><ul class="file-list">
+<li>修改 <code>src/<wbr>renderer/<wbr>composables/<wbr>cited-<wbr>text.<wbr>test.<wbr>ts</code></li>
+<li>修改 <code>src/<wbr>renderer/<wbr>composables/<wbr>cited-<wbr>text.<wbr>ts</code></li>
+<li>修改 <code>src/<wbr>renderer/<wbr>composables/<wbr>timeline.<wbr>ts</code></li>
+<li>新增 <code>src/<wbr>renderer/<wbr>composables/<wbr>use-<wbr>approval.<wbr>test.<wbr>ts</code></li>
+<li>新增 <code>src/<wbr>renderer/<wbr>composables/<wbr>use-<wbr>approval.<wbr>ts</code></li>
+</ul>
+<h3>审批契约、通道、目录与 CSV 列定义</h3><ul class="file-list">
+<li>新增 <code>src/<wbr>shared/<wbr>delivery.<wbr>ts</code></li>
+<li>修改 <code>src/<wbr>shared/<wbr>ipc-<wbr>channels.<wbr>ts</code></li>
+<li>修改 <code>src/<wbr>shared/<wbr>ipc-<wbr>contracts.<wbr>ts</code></li>
+</ul>
+<h3>打包场景、交付物核验、历史行动项表格检查</h3><ul class="file-list">
+<li>新增 <code>test/<wbr>support/<wbr>verify-<wbr>delivery.<wbr>ts</code></li>
+<li>修改 <code>test/<wbr>support/<wbr>verify-<wbr>history.<wbr>ts</code></li>
+<li>修改 <code>test/<wbr>support/<wbr>verify-<wbr>timeline.<wbr>ts</code></li>
+</ul>
+<h2>4. 测试与质量门禁</h2><p>本机 macOS arm64，Node 25.6.0、npm 11.8.0。打包时设置 <code>CSC_IDENTITY_AUTO_<wbr>DISCOVERY=false</code>，未签名。验收使用合成资料和脚本化模型。</p><table><thead><tr><th>检查</th><th>命令</th><th>结果</th></tr></thead><tbody>
+<tr><td>格式、Lint、类型和测试</td><td><code>npm run check</code></td><td><span class="ok">通过</span>，Node 165，Electron 67，零跳过</td></tr>
+<tr><td>改动行覆盖率</td><td><code>npm run test:coverage &amp;&amp; npm run check:coverage -<wbr>-<wbr> da4d334</code></td><td><span class="ok">通过</span>，145/145，门槛 80%</td></tr>
+<tr><td>生产依赖</td><td><code>npm run check:deps</code></td><td><span class="ok">通过</span>，0 项</td></tr>
+<tr><td>密钥</td><td><code>bash scripts/<wbr>ci/<wbr>check-<wbr>secrets.<wbr>sh da4d334</code></td><td><span class="ok">通过</span>，补丁未发现泄漏</td></tr>
+<tr><td>发布包</td><td><code>npm run pack:mac &amp;&amp; npm run test:packaged</code></td><td><span class="ok">通过</span>，隔离、工作区恢复、宿主终止</td></tr>
+<tr><td>历史任务</td><td><code>node test/<wbr>support/<wbr>verify-<wbr>history.<wbr>ts</code></td><td><span class="ok">通过</span>，未授权启动被拒绝，历史引用可查</td></tr>
+<tr><td>测试包</td><td><code>npm run pack:test &amp;&amp; npm run test:timeline</code></td><td><span class="ok">通过</span>，三组重启与审批场景</td></tr>
+<tr><td>离线评测</td><td><code>npm run eval -<wbr>-<wbr> -<wbr>-<wbr>provider replay -<wbr>-<wbr>cases 01,08,09</code></td><td><span class="ok">通过</span>，3/3，覆盖 6/6 条预期引文，CSV 由桌面场景验证</td></tr>
+</tbody></table>
+<h3>分层统计</h3><table><thead><tr><th>层级</th><th>项数</th><th>本周新增</th></tr></thead><tbody>
+<tr><td>构建检查</td><td>1</td><td>0</td></tr>
+<tr><td>L1 单元</td><td>92</td><td>11</td></tr>
+<tr><td>L2 存储与 IPC</td><td>50</td><td>6</td></tr>
+<tr><td>L3 模型接口</td><td>18</td><td>0</td></tr>
+<tr><td>L4 运行时与工具</td><td>51</td><td>2</td></tr>
+<tr><td>L5 宿主进程</td><td>16</td><td>0</td></tr>
+<tr><td>L7 评分与回放</td><td>4</td><td>0</td></tr>
+</tbody></table>
+<p>L6 桌面场景单独计数。01、08、09 的 17、17、23 条事件在重启前后保持一致。随后每例增加一次审批决定和一次状态变化。远端结果以页脚的分支检查为准。</p><h2>5. 验收对照</h2><table><thead><tr><th>路线图验收项</th><th>复现方式</th><th>状态</th></tr></thead><tbody>
+<tr><td>拒绝不写工作区</td><td>09 拒绝，核对文件列表和任务状态。单元测试另核对工作区目录修改时间</td><td><span class="ok">通过</span></td></tr>
+<tr><td>批准和重复批准</td><td>01 单击，08 双击，两例再各发两次请求，核对路径、文件数量、修改时间和正文</td><td><span class="ok">通过</span></td></tr>
+<tr><td>写入中断不留半份文件</td><td>注入第二次写入失败、重命名失败。原有同级文件完整，临时目录已清理</td><td><span class="ok">通过</span></td></tr>
+<tr><td>每个工具有风险等级</td><td>检查全部五个定义，拦截写入和外发请求，包括模型附带批准标记的情况</td><td><span class="ok">通过</span></td></tr>
+<tr><td>审批前复核</td><td>拒绝目录穿越、软链接与旧草稿，模拟数据库状态事件失败和发布后提交失败</td><td><span class="ok">通过</span></td></tr>
+</tbody></table>
+
+<h2>6. 决策与遗留</h2>
+<p>主进程从已保存的事件恢复报告与行动项。按任务 UUID 设定固定相对路径，临时目录和目标目录位于同一父目录。数据库提交失败时，先核对已发布文件，再由用户明确批准补记。内容冲突时不会覆盖。详细原因见 ADR-0005。</p>
+<p>预览支持模板使用的 Markdown 子集。强制退出可能留下隐藏临时目录。同步写入在慢速卷上的延迟、断电恢复和真实模型质量未在本周验证。</p>
+<h2>7. 下周计划</h2>
+<ul><li>支持任务暂停和取消，持久化执行检查点。</li><li>模拟检索、流式生成、待审批中断，重启后恢复且不自动批准。</li><li>验证单实例保护并录制恢复流程。</li></ul>
+<h2>8. AI 协作记录</h2>
+<ul><li>AI 编写第 3 节的实现和测试，执行第 4 节的本机命令，核对三张合成截图并整理文档。</li><li>维护者确认继续推进，本周方案尚待人工审查。暂无人工否决记录。</li><li>在 approval.ipc.electron.test.ts 用延迟外键模拟数据库提交失败，发现可以误报拒绝。新增检查后，完整的现有文件可以通过再次批准补记。</li></ul>
+<footer>数据来自 <a href="https://github.com/yueyao/my-jarvis-app/compare/da4d334...8fbfdc4">Git 提交范围</a>、本机命令、<a href="https://github.com/yueyao/my-jarvis-app/actions/runs/52665240337">第 5 周合并检查</a>和<a href="https://github.com/yueyao/my-jarvis-app/actions/workflows/ci-holdout.yml?query=branch%3Afeat%2Fweek6-approval-delivery">本周分支检查</a>。<a href="../devlog/0006-审批与文件交付.md">返回 Devlog</a></footer>
+</main></body></html>
