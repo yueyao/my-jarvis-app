@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { createIndexRepository } from './index-repo.ts'
 import type Database from 'better-sqlite3'
 import type { TemplateId } from '../../shared/agent-templates'
 import type { Task, TaskEvent, TaskStatus } from '../../shared/domain-types'
@@ -89,6 +90,11 @@ export function createTaskRepository(db: Database.Database) {
       return { template: task.template, request: task.request }
     },
     get: (id: string) => find.get(id),
+    indexForTask(id: string) {
+      const task = find.get(id)
+      if (!task) throw new Error('Unknown task')
+      return createIndexRepository(db, task.workspaceId)
+    },
     listEvents: (id: string): TaskEvent[] =>
       events.all(id).map((event) => ({
         ...event,

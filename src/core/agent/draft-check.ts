@@ -1,4 +1,5 @@
 import { citationLabel, citationsIn, type createEvidence } from '../../shared/evidence.ts'
+import type { Citation } from '../../shared/citations.ts'
 import type { ArtifactDraft } from '../../shared/agent-events.ts'
 import { parseCitations, type TemplateId } from '../../shared/agent-templates.ts'
 import { templates, type TemplateDefinition } from './templates.ts'
@@ -17,6 +18,7 @@ export interface DraftIssue {
     | 'duplicate_section'
     | 'section_order'
     | 'unobserved_citation'
+    | 'invalid_citation'
     | 'uncited_line'
     | 'uncited_action'
     | 'empty_report'
@@ -105,7 +107,8 @@ function checkSections(
 export function checkDraft(
   draft: ArtifactDraft,
   template: TemplateId,
-  evidence?: ReturnType<typeof createEvidence>
+  evidence?: ReturnType<typeof createEvidence>,
+  citationExists?: VerifyCitation
 ): DraftCheck {
   const definition = templates[template]
   const issues: DraftIssue[] = []
@@ -124,16 +127,33 @@ export function checkDraft(
       issues.push({ code: 'uncited_action', detail: `行动项缺少引用：${action.task}` })
     }
   }
-  if (evidence) {
-    const citations = citationsIn(draft.report, ...draft.actions.map((action) => action.task))
-    for (const citation of citations) {
-      if (evidence.excerpt(citation) === null) {
-        issues.push({
-          code: 'unobserved_citation',
-          detail: `缺少引用原文 [${citationLabel(citation)}]，请先读取对应内容或更正引用。`
-        })
-      }
+  if (evidence) issues.push(...checkCitations(draft, evidence, citationExists))
+  return { ok: issues.length === 0, issues }
+}
+
+type VerifyCitation = (citation: Citation) => boolean
+
+function checkCitations(
+  draft: ArtifactDraft,
+  evidence: ReturnType<typeof createEvidence>,
+  citationExists?: VerifyCitation
+) {
+  const issues: DraftIssue[] = []
+
+  const citations = citationsIn(draft.report, ...draft.actions.map((action) => action.task))
+  for (const citation of citations) {
+    const excerpt = evidence.excerpt(citation)
+    if (excerpt === null) {
+      issues.push({
+        code: 'unobserved_citation',
+        detail: `缺少引用原文 [${citationLabel(citation)}]，请先读取对应内容或更正引用。`
+      })
+    } else if (citationExists && !citationExists(citation)) {
+      issues.push({
+        code: 'invalid_citation',
+        detail: '引用位置不存在或已改变 [' + citationLabel(citation) + ']。'
+      })
     }
   }
-  return { ok: issues.length === 0, issues }
+  return issues
 }

@@ -1,14 +1,23 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import CitationDrawer from './CitationDrawer.vue'
+import { ref, useTemplateRef, watch } from 'vue'
 import CitedText from './CitedText.vue'
 import type { TimelineView } from '../composables/timeline'
 
-defineProps<{ timeline: TimelineView | null; pending: boolean }>()
+const props = defineProps<{ timeline: TimelineView | null; pending: boolean }>()
 
+const selectedSource = ref<string | null>(null)
+watch(
+  () => props.timeline?.taskId,
+  () => {
+    selectedSource.value = null
+  }
+)
 const sources = useTemplateRef<HTMLDetailsElement[]>('sources')
 function showSource(label: string) {
   const source = sources.value?.find((element) => element.dataset.label === label)
   if (!source) return
+  selectedSource.value = label
   source.open = true
   source.querySelector('summary')?.focus({ preventScroll: true })
   source.scrollIntoView({ block: 'nearest' })
@@ -16,7 +25,7 @@ function showSource(label: string) {
 </script>
 
 <template>
-  <section aria-label="任务时间线">
+  <section aria-label="任务时间线" @keydown.esc="selectedSource = null">
     <h2>时间线</h2>
     <p v-if="pending" role="status">正在读取时间线…</p>
     <p v-else-if="!timeline">提交任务后，这里会显示计划、执行步骤、工具调用与引用。</p>
@@ -48,6 +57,16 @@ function showSource(label: string) {
           </ul>
         </template>
         <template v-if="timeline.sources.length">
+          <CitationDrawer
+            v-if="selectedSource"
+            :key="selectedSource"
+            :task-id="timeline.taskId"
+            :label="selectedSource"
+            :excerpt="
+              timeline.sources.find((source) => source.label === selectedSource)?.excerpt ?? null
+            "
+            @close="selectedSource = null"
+          />
           <h3>引用原文</h3>
           <p class="hint">展开查看任务执行时保存的片段。</p>
           <details

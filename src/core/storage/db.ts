@@ -97,6 +97,29 @@ export const migrations: readonly Migration[] = [
         ALTER TABLE tasks ADD COLUMN template TEXT NOT NULL DEFAULT 'weekly_report'
           CHECK (template IN ('weekly_report', 'meeting_followup'));
         ALTER TABLE tasks ADD COLUMN request TEXT NOT NULL DEFAULT '';
+  `),
+  // Version 4: old location-only rows are replaced on the first sync. The FTS
+  // rowid is explicit so VACUUM cannot break the relation to file_index.
+  (db) =>
+    db.exec(`
+        CREATE TABLE indexed_files (
+          workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+          relative_path TEXT NOT NULL,
+          stamp TEXT NOT NULL,
+          digest TEXT NOT NULL,
+          reason TEXT,
+          PRIMARY KEY (workspace_id, relative_path)
+        ) STRICT;
+        ALTER TABLE file_index ADD COLUMN passage_id INTEGER;
+        CREATE UNIQUE INDEX file_index_passage ON file_index (passage_id);
+        CREATE VIRTUAL TABLE passage_search USING fts5(
+          terms, body UNINDEXED, tokenize='unicode61 remove_diacritics 0'
+        );
+        CREATE TRIGGER file_index_cleanup AFTER DELETE ON file_index
+        WHEN OLD.passage_id IS NOT NULL
+        BEGIN
+          DELETE FROM passage_search WHERE rowid = OLD.passage_id;
+        END;
   `)
 ]
 

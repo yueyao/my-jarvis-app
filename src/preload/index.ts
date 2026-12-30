@@ -3,6 +3,7 @@ import {
   consentChannels,
   settingsChannels,
   taskChannels,
+  sourceChannels,
   workspaceChannels
 } from '../shared/ipc-channels'
 import type { JarvisApi } from '../shared/ipc-contracts'
@@ -18,6 +19,7 @@ const api = {
   revokeConsent: (workspaceId) => ipcRenderer.invoke(consentChannels.revoke, workspaceId),
   listTasks: (workspaceId) => ipcRenderer.invoke(taskChannels.list, workspaceId),
   createTask: (request) => ipcRenderer.invoke(taskChannels.create, request),
+  locateSource: (request) => ipcRenderer.invoke(sourceChannels.locate, request),
   listTaskEvents: (taskId) => ipcRenderer.invoke(taskChannels.events, taskId),
   startTask: (taskId) => ipcRenderer.invoke(taskChannels.start, taskId),
   events: {

@@ -157,14 +157,14 @@
 ### T8 测试构建 · 第 4 周
 
 - `npm run pack:mac` 使用默认构建，输出 `dist/mac*/My Jarvis.app`。宿主用 DeepSeek。发布包的工作区与宿主冒烟测试仍由 `npm run test:packaged` 运行。
-- `npm run pack:test` 使用 `jarvis-test` 构建模式和独立应用 ID，输出 `dist/test/mac*/My Jarvis Test.app`。仅此模式下，`electron.vite.config.ts` 把构建期常量 `__JARVIS_TEST_BUILD__` 置为真，给主进程和宿主加载 T1，并为宿主提供 `test/support/packaged-provider.ts`。每个任务按模板新建 T3 实例，脚本与运行时快照测试共用。没有运行时模型开关。
+- `npm run pack:test` 使用 `jarvis-test` 构建模式和独立应用 ID，输出 `dist/test/mac*/My Jarvis Test.app`。仅此模式下，`electron.vite.config.ts` 把构建期常量 `__JARVIS_TEST_BUILD__` 置为真，给主进程和宿主加载 T1，并为宿主提供 `test/support/packaged-provider.ts`。每个任务按模板和合成请求新建 T3 实例，脚本与运行时快照测试共用。没有运行时模型开关。
 - 两种打包命令都执行 `scripts/ci/check-release-build.mjs`。它读取 ASAR 的应用文件，含归档索引指向的解包文件。发布包必须含 DeepSeek 接口且没有模拟模型、网络拦截和场景标记。测试包必须满足反向条件，防止标记失效后漏检。
 - **说明**：`electron.vite.config.ts` 和 `scripts/ci/` 是受保护路径，这部分只能由人工 PR 修改。
 
 ### T9 端到端场景 · 第 4 周起逐步增加
 
 - 发布版冒烟检查保留在 `scripts/ci/verify-packaged.mjs`，CI 仍优先使用基线版本。新增的测试包场景在 `test/support/verify-timeline.ts`，由同一 macOS 作业单独执行。
-- 先运行 `npm run pack:test`，再运行 `npm run test:timeline`。在临时配置中选择 01 和 09 的副本，使用合成密钥，经界面授权并提交。通过 IPC 取回事件，与原有运行时快照只读比对。关闭应用并改写副本，再次启动后核对文本、原始事件及引用原文。脚本不预写数据库。
+- 先运行 `npm run pack:test`，再运行 `npm run test:timeline`。在临时配置中选择 01、08 和 09 的副本，使用合成密钥，经界面授权并提交。通过 IPC 取回事件，与原有运行时快照只读比对。关闭应用并改写副本，再次启动后核对文本、原始事件及引用原文。侧栏要显示更改后的行或 PDF 页，并保留原始引用片段。脚本不预写数据库。
 - 默认将截图保存至 `dist/verification/`。本地可选 `npm run test:timeline -- --record`，使用 Playwright 的 FFmpeg 录制每次启动。录制时会为阅读停留，CI 不录制。
 - **场景**：
 
@@ -180,18 +180,15 @@
 ### T10 Eval CLI · 第 5 周最小版，第 8 周完整版
 
 - **位置**：`eval/run-eval.ts`（入口）、`eval/scoring.ts`（纯函数打分，有单元测试）；基线放在 `eval/baselines/`，报告输出到 `eval/reports/`（不提交）。
-- **命令**：
+- **第 5 周可用命令**
 
   ```bash
-  npm run eval -- --provider replay|deepseek [--cases 01,09] [--runs 3] [--baseline eval/baselines/latest.json]
+  npm run eval -- --provider replay --cases 01,08,09
+  npm run eval -- --provider replay --characters 96 --parts 2
   ```
 
-- **三种模式**：
-  - `replay`：回放录制的真实运行记录，结果确定，每个 PR 运行，用来保证打分和流水线本身没有被改坏；
-  - `deepseek`：真实模型，每周和手动运行；
-  - 第 11 周增加第二个 Provider，做多模型对比。
-- **第 5 周最小版**：单次运行，只做结构与引用打分，用于上下文预算实验。
-- **第 8 周完整版**：多次运行与稳定性、基线对比、Markdown 报告、模型评分的人工对照。
+- **第 5 周最小版**使用已提交的 T3 事件快照回放 01、08、09，单次运行，检查草稿结构、位置与原文覆盖。每个 PR 的 `eval/replay.electron.test.ts` 会执行这三例，验证评分和预算变化。真实模型仅在手动指定 `--provider deepseek` 时调用，会消耗额度。参数见 [Eval](../eval/README.md)。
+- **第 8 周完整版**计划加入真实模型录制回放、CSV 校验、`--runs 3` 多次运行与稳定性、`--baseline eval/baselines/latest.json` 基线对比、Markdown 报告和模型评分的人工对照。第 11 周加入第二个 Provider 做多模型对比。
 
 ### T11 评测工作流 · 第 8 周
 
