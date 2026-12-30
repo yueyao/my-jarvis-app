@@ -1,4 +1,5 @@
-import { readdirSync, statSync } from 'node:fs'
+import { outputFolder } from '../../shared/delivery.ts'
+import { type Dirent, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { resolveWorkspacePath } from '../delivery/path-guard.ts'
 import { fileKindFor, listFilesOutput, type ListFilesOutput } from './contracts.ts'
@@ -23,9 +24,19 @@ export function listFiles(
     throw new RangeError('list_files expects a directory')
   }
 
+  if (relative(workspace, start).split(sep)[0] === outputFolder)
+    return { files: [], truncated: false }
   const found: ListFilesOutput['files'] = []
   const truncated = walk(start, found, { workspace, limit: options.limit })
   return { files: found.sort((a, b) => a.path.localeCompare(b.path)), truncated }
+}
+
+function shouldSkip(workspace: string, parent: string, entry: Dirent) {
+  return (
+    entry.isSymbolicLink() ||
+    ignoredDirectories.has(entry.name) ||
+    (parent === workspace && entry.name === outputFolder)
+  )
 }
 
 function walk(
@@ -38,8 +49,8 @@ function walk(
     const current = pending.pop()
     if (!current) break
     for (const entry of readdirSync(current, { withFileTypes: true })) {
+      if (shouldSkip(options.workspace, current, entry)) continue
       if (found.length >= options.limit) return true
-      if (entry.isSymbolicLink() || ignoredDirectories.has(entry.name)) continue
       const absolute = join(current, entry.name)
       if (entry.isDirectory()) {
         pending.push(absolute)

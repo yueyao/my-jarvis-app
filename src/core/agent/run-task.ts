@@ -89,7 +89,11 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskResult> {
       provider: options.provider,
       systemPrompt: options.systemPrompt,
       userMessage: options.userMessage,
-      tools: tools.definitions,
+      tools: tools.definitions.map(({ name, description, parameters }) => ({
+        name,
+        description,
+        parameters
+      })),
       executeTool: (name, input) => tools.execute(name, input),
       currentDraft: () => draft,
       ...(options.signal ? { signal: options.signal } : {}),

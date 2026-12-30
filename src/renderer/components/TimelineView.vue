@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CitationDrawer from './CitationDrawer.vue'
 import { ref, useTemplateRef, watch } from 'vue'
-import CitedText from './CitedText.vue'
+import DraftApproval from './DraftApproval.vue'
 import type { TimelineView } from '../composables/timeline'
 
 const props = defineProps<{ timeline: TimelineView | null; pending: boolean }>()
@@ -43,47 +43,36 @@ function showSource(label: string) {
         </ol>
       </section>
       <section v-if="timeline.draft" :key="timeline.taskId" class="review" aria-label="草稿与引用">
-        <h3>报告草稿</h3>
-        <CitedText :text="timeline.draft.report" headings @locate="showSource" />
-        <template v-if="timeline.actionItems.length">
-          <h3>行动清单</h3>
-          <ul class="actions">
-            <li v-for="action in timeline.actionItems" :key="action.key">
-              <CitedText :text="action.task" @locate="showSource" />
-              <span class="meta"
-                >{{ action.owner ?? '负责人待定' }} · {{ action.due ?? '日期待定' }}</span
-              >
-            </li>
-          </ul>
-        </template>
-        <template v-if="timeline.sources.length">
-          <CitationDrawer
-            v-if="selectedSource"
-            :key="selectedSource"
-            :task-id="timeline.taskId"
-            :label="selectedSource"
-            :excerpt="
-              timeline.sources.find((source) => source.label === selectedSource)?.excerpt ?? null
-            "
-            @close="selectedSource = null"
-          />
-          <h3>引用原文</h3>
-          <p class="hint">展开查看任务执行时保存的片段。</p>
-          <details
-            v-for="source in timeline.sources"
-            :key="source.label"
-            ref="sources"
-            :data-label="source.label"
-            class="source"
-          >
-            <summary>
-              <code>{{ source.label }}</code>
-              <span v-if="source.excerpt === null" class="missing">缺少记录</span>
-            </summary>
-            <blockquote v-if="source.excerpt !== null">{{ source.excerpt }}</blockquote>
-            <p v-else class="hint">此任务的工具记录中没有完整的引用片段。</p>
-          </details>
-        </template>
+        <DraftApproval :key="timeline.draftSequence" :timeline="timeline" @locate="showSource">
+          <template v-if="timeline.sources.length">
+            <CitationDrawer
+              v-if="selectedSource"
+              :key="selectedSource"
+              :task-id="timeline.taskId"
+              :label="selectedSource"
+              :excerpt="
+                timeline.sources.find((source) => source.label === selectedSource)?.excerpt ?? null
+              "
+              @close="selectedSource = null"
+            />
+            <h3>引用原文</h3>
+            <p class="hint">展开查看任务执行时保存的片段。</p>
+            <details
+              v-for="source in timeline.sources"
+              :key="source.label"
+              ref="sources"
+              :data-label="source.label"
+              class="source"
+            >
+              <summary>
+                <code>{{ source.label }}</code>
+                <span v-if="source.excerpt === null" class="missing">缺少记录</span>
+              </summary>
+              <blockquote v-if="source.excerpt !== null">{{ source.excerpt }}</blockquote>
+              <p v-else class="hint">此任务的工具记录中没有完整的引用片段。</p>
+            </details>
+          </template>
+        </DraftApproval>
       </section>
       <details :key="`history-${timeline.taskId}`" class="history" :open="!timeline.draft">
         <summary>执行记录（{{ timeline.entries.length }}）</summary>
@@ -153,22 +142,12 @@ function showSource(label: string) {
   margin: 1.3rem 0 0.5rem;
   font-size: 1rem;
 }
-.review h3:first-child {
-  margin-top: 0;
-}
 blockquote {
   white-space: pre-wrap;
   line-height: 1.65;
   font-size: 0.95rem;
   margin: 0;
 }
-.actions {
-  margin: 0;
-}
-.actions li + li {
-  margin-top: 0.6rem;
-}
-.meta,
 .hint {
   display: block;
   margin: 0.2rem 0 0.6rem;

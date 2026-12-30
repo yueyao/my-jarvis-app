@@ -23,6 +23,9 @@ export type TimelineCitation = Citation
 
 export interface TimelineView {
   taskId: string
+  draftSequence: number
+  taskStatus: Task['status']
+  outputDirectory: string
   status: string
   plan: string[]
   templateLabel: string
@@ -126,6 +129,12 @@ const builders: Record<string, (payload: PayloadRecord) => EntryBody> = {
     detail: summarize(payload.args)
   }),
   tool_result: toolResult,
+  approval_decided: (payload) => ({
+    kind: 'status',
+    step: 0,
+    title: payload.decision === 'approve' ? '已批准写入' : '已拒绝写入',
+    detail: str(payload.directory)
+  }),
   draft_proposed: (payload) => ({
     kind: 'draft',
     step: num(payload.step),
@@ -180,12 +189,16 @@ export function projectTimeline(task: Task, events: TaskEvent[]): TimelineView {
   let actionItems: TimelineView['actionItems'] = []
   let citations: Citation[] = []
   let sources: TimelineView['sources'] = []
+  let draftSequence = 0
+  let outputDirectory = ''
   let draft: TimelineView['draft'] = null
   for (const event of events) {
     const entry = entryFor(event)
     if (entry) entries.push(entry)
     if (event.type === 'tool_result') evidence.record(event.payload)
+    if (event.type === 'approval_decided') outputDirectory = str(asRecord(event.payload).directory)
     if (event.type === 'draft_proposed') {
+      draftSequence = event.sequence
       const payload = asRecord(event.payload)
       draft = { report: str(payload.report), actions: actionCount(payload) }
       const actions = actionItemSchema.array().safeParse(payload.actions).data ?? []
@@ -201,6 +214,9 @@ export function projectTimeline(task: Task, events: TaskEvent[]): TimelineView {
   describeTurns(entries, task.status)
   return {
     taskId: task.id,
+    draftSequence,
+    taskStatus: task.status,
+    outputDirectory,
     status: label(statusLabels, task.status),
     plan: projectPlan(events),
     templateLabel: label(templateLabels, task.template),

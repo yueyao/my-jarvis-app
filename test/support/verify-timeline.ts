@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright-core'
 import { checkTimelineEvents, scenarios, type Scenario } from './timeline-scenarios.ts'
+import { checkActionRow, checkDecision } from './verify-delivery.ts'
 import { createWorkspaceFixture } from './workspace-fixture.ts'
 
 const mac = process.arch === 'x64' ? 'mac' : `mac-${process.arch}`
@@ -40,7 +41,7 @@ async function verifyTimeline(page: Page, scenario: Scenario, reopen: boolean) {
     .waitFor()
   await timeline.getByRole('region', { name: '任务计划' }).getByText(scenario.plan).waitFor()
   const review = timeline.getByRole('region', { name: '草稿与引用' })
-  await review.getByText(scenario.action, { exact: true }).waitFor()
+  await checkActionRow(page, scenario)
   if (record) {
     await timeline.evaluate((element) => element.scrollIntoView())
     await pause(1800)
@@ -111,6 +112,7 @@ async function run(scenario: Scenario) {
         await page.getByRole('region', { name: '任务时间线' }).screenshot({
           path: join(evidence, `${scenario.fixture}-${stage}.png`)
         })
+      if (reopen) await checkDecision(page, result.events, fixture.path, scenario, evidence)
       return result
     } catch (error) {
       await app

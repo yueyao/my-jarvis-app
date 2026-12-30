@@ -1,3 +1,4 @@
+import type { ApprovalRequest } from '../../shared/delivery'
 import type { CreateTaskInput } from '../../shared/ipc-contracts'
 
 export const listTasks = (workspaceId: string) => window.jarvisApi.listTasks(workspaceId)
@@ -11,3 +12,5 @@ export const onTaskChanged = (listener: (taskId: string) => void) =>
 
 export const locateSource = (taskId: string, label: string) =>
   window.jarvisApi.locateSource({ taskId, label })
+
+export const decideDraft = (request: ApprovalRequest) => window.jarvisApi.decideDraft(request)

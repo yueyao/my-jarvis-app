@@ -2,7 +2,7 @@ import { ZodError, type z } from 'zod'
 import { syncWorkspace } from '../indexer/sync.ts'
 import type { IndexRepository } from '../storage/index-repo.ts'
 import type { ArtifactDraft } from '../../shared/agent-events.ts'
-import type { ToolDefinition } from '../llm/provider.ts'
+import { agentRestriction, type RegisteredTool } from './risk.ts'
 import {
   type RetrievalBudget,
   listFilesInput,
@@ -63,6 +63,8 @@ export function createToolRegistry(context: ToolContext) {
       const handler = handlers[name]
       if (!handler || !Object.hasOwn(handlers, name))
         return { ok: false, code: 'unknown_tool', message: `Unknown tool: ${name}` }
+      const restriction = agentRestriction(toolDefinitions.find((tool) => tool.name === name)?.risk)
+      if (restriction) return restriction
       try {
         return { ok: true, result: handler(input) }
       } catch (error) {
@@ -138,26 +140,30 @@ function schemaOf(schema: z.ZodType): Record<string, unknown> {
   return schema.toJSONSchema()
 }
 
-export const toolDefinitions: ToolDefinition[] = [
+export const toolDefinitions: RegisteredTool[] = [
   {
     name: 'list_files',
+    risk: 'read',
     description:
       'List Markdown, text and PDF files in the workspace. Optionally scope to a subdirectory.',
     parameters: schemaOf(listFilesInput)
   },
   {
     name: 'search_docs',
+    risk: 'read',
     description:
       'Search indexed Markdown, text and PDF pages. Results include a path, 1-based line or page position, and matching text.',
     parameters: schemaOf(searchDocsInput)
   },
   {
     name: 'read_chunk',
+    risk: 'read',
     description: 'Read an inclusive 1-based line range or PDF page range from indexed content.',
     parameters: schemaOf(readChunkInput)
   },
   {
     name: 'propose_draft',
+    risk: 'read',
     description:
       'Submit the final report and action list as a draft for user approval. This does not write files. Call it once the evidence is sufficient.',
     parameters: schemaOf(proposeDraftInput)
